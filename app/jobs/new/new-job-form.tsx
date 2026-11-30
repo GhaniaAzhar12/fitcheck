@@ -59,6 +59,10 @@ export function NewJobForm() {
       {Object.entries(aiFields).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}
+      {/* For analytics: did this job come from the bookmarklet? */}
+      {imported ? (
+        <input type="hidden" name="source" value="bookmarklet" />
+      ) : null}
       <div className="flex flex-col gap-2">
         <label htmlFor="url" className="text-sm font-medium">
           Job link

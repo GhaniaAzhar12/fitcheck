@@ -8,6 +8,7 @@ import { db } from "@/lib/db";
 import { JobExtraction } from "@/lib/job-extraction";
 import { readTailored } from "@/lib/saved-tailoring";
 import { cvFileName, tailoredCvDocx, tailoredCvPdf } from "@/lib/tailored-cv";
+import { track } from "@/lib/track";
 
 const fail = (status: number, error: string) =>
   Response.json({ error }, { status });
@@ -61,13 +62,14 @@ export async function GET(
   const style = readCvStyle(profile?.cvStyle);
 
   let file: Uint8Array;
-  if (
+  const wordInPlace = Boolean(
     format === "docx" &&
-    isWord &&
-    profile?.cvText &&
-    // Only edit the Word file in place if the edit was made from it.
-    (!edit || edit.source === cvFingerprint(profile.cvText))
-  ) {
+      isWord &&
+      profile?.cvText &&
+      // Only edit the Word file in place if the edit was made from it.
+      (!edit || edit.source === cvFingerprint(profile.cvText)),
+  );
+  if (wordInPlace && profile?.cvFile) {
     file = applyDocxEdits(new Uint8Array(profile.cvFile as Uint8Array), text);
   } else {
     file =
@@ -76,6 +78,12 @@ export async function GET(
         : await tailoredCvDocx(text, style);
   }
   const name = cvFileName(job.data.company, job.data.title, format);
+
+  await track({
+    name: "download",
+    userId: session.user.id,
+    props: { what: "cv", format, inPlace: wordInPlace },
+  });
 
   return new Response(new Uint8Array(file), {
     headers: {

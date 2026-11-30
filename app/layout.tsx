@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import { IBM_Plex_Mono, Schibsted_Grotesk } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 
+import { Suspense } from "react";
+
+import { PageViewTracker } from "@/components/page-view-tracker";
 import { SiteHeader } from "@/components/site-header";
 import { Toaster } from "@/components/ui/sonner";
 
@@ -43,6 +46,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <SiteHeader />
           {children}
           <Toaster position="bottom-center" />
+          {/* Cookie-free page views (lib/events.ts). */}
+          <Suspense fallback={null}>
+            <PageViewTracker />
+          </Suspense>
         </ThemeProvider>
       </body>
     </html>

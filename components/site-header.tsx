@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { FeedbackButton } from "@/components/feedback-button";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { getSession } from "@/lib/session";
 
@@ -42,6 +43,7 @@ async function SignedInNav() {
           {item.label}
         </Link>
       ))}
+      <FeedbackButton />
     </nav>
   );
 }

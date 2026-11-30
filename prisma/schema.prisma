@@ -25,6 +25,7 @@ model User {
   usageEvents   UsageEvent[]
   creditEntries CreditEntry[]
   cvChunks      CvChunk[]
+  feedback      Feedback[]
 
   @@map("user")
 }
@@ -248,4 +249,46 @@ model CvChunk {
 
   @@index([userId])
   @@map("cv_chunk")
+}
+
+/// Product analytics, first-party and cookie-free: what people do that the
+/// other tables don't already record (visits, downloads, where jobs come
+/// from). No IP address or browser details are stored.
+model ProductEvent {
+  id        String   @id @default(cuid())
+  /// e.g. "page_view", "download", "job_added" (lib/events.ts)
+  name      String
+  /// Signed-in user, if any. Kept when the user is deleted, without the link.
+  userId    String?
+  /// Random per browser tab session, so visits can be counted without cookies.
+  visitId   String?
+  /// Route pattern, never a real id: "/jobs/[id]".
+  path      String?
+  props     Json?
+  createdAt DateTime @default(now())
+
+  @@index([name, createdAt])
+  @@index([createdAt])
+  @@map("product_event")
+}
+
+enum FeedbackKind {
+  IDEA
+  PROBLEM
+  PRAISE
+}
+
+/// Messages from the feedback button.
+model Feedback {
+  id        String       @id @default(cuid())
+  userId    String
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      FeedbackKind
+  message   String
+  /// Route pattern the person was on.
+  path      String?
+  createdAt DateTime     @default(now())
+
+  @@index([createdAt])
+  @@map("feedback")
 }

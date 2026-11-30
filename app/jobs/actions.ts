@@ -12,6 +12,7 @@ import { fetchJobPage, JobPageError } from "@/lib/fetch-job-page";
 import { normalizeJobUrl } from "@/lib/job-url";
 import { getModel } from "@/lib/model";
 import { getSession } from "@/lib/session";
+import { track } from "@/lib/track";
 import { recordUsage } from "@/lib/usage";
 
 export type CreateJobState = {
@@ -73,6 +74,18 @@ export async function createJob(
       select: { id: true },
     });
     jobId = job.id;
+    await track({
+      name: "job_added",
+      userId: session.user.id,
+      props: {
+        source:
+          formData.get("source") === "bookmarklet"
+            ? "bookmarklet"
+            : text
+              ? "paste"
+              : "link",
+      },
+    });
     await recordUsage({
       userId: session.user.id,
       jobId,

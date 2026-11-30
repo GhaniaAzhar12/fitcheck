@@ -10,6 +10,7 @@ import {
 import { db } from "@/lib/db";
 import { JobExtraction } from "@/lib/job-extraction";
 import { readTailored } from "@/lib/saved-tailoring";
+import { track } from "@/lib/track";
 
 const fail = (status: number, error: string) =>
   Response.json({ error }, { status });
@@ -69,6 +70,12 @@ export async function GET(
       ? await coverLetterPdf(parts)
       : await coverLetterDocx(parts);
   const name = coverLetterFileName(job.data.company, job.data.title, format);
+
+  await track({
+    name: "download",
+    userId: session.user.id,
+    props: { what: "cover_letter", format },
+  });
 
   return new Response(new Uint8Array(file), {
     headers: {

@@ -18,7 +18,7 @@ Fitcheck does it the way a careful recruiter would:
 
 1. **Pulls out the real requirements.** It separates must-haves from nice-to-haves and drops the fluff, the perks and the application traps.
 2. **Looks for proof.** An AI agent searches your CV and reads the GitHub repos you pick, then **cites the line it found** (`shop/app/api/checkout/route.ts:18`).
-3. **Gives a plain verdict:** Apply, Apply with a plan, or Skip, with the gaps to address.
+3. **Gives a plain verdict:** Apply, Apply with a plan, or Skip, with the gaps to address. A **keyword check** shows which of the post's technologies your CV actually names, because many employers filter CVs by exact words first. It points out words you can safely add because Fitcheck found the proof (say, SQL in your repo's migrations), and the ones you shouldn't add.
 4. **Helps you apply honestly.** Tailored CV bullets, a cover letter and interview answers built only from what's real. **Any number it can't find in your CV is flagged** before you use it, including numbers you type in yourself.
 5. **Gives you files you can send.** Edit your CV and cover letter for each job, compare the edit with your original, and download both as PDF or Word. **Upload your CV in Word and the download is your own file**, same fonts, colours and layout, with only your edits changed.
 
@@ -58,6 +58,8 @@ flowchart LR
 - **The score is code, not vibes.** Must-haves count double and partial counts half (`lib/agent/score.ts`), so the same evidence always gives the same number.
 - **Hybrid CV search, measured.** `search_cv` merges keyword matches with meaning-based matches from pgvector using reciprocal rank fusion, so "REST services" can prove "API design". A chunk found only by meaning must reach a similarity floor (0.65, set by the retrieval eval) because vector search always returns *something*, and each match is tagged `keyword`, `meaning` or `both` so the agent knows to check it. A CV is a few dozen chunks per user, so search is an exact scan filtered by user, with no approximate index; one only pays off when a single search covers far more rows, like searching across every user. Meaning search only runs on the app's own Gemini key: own-key and Local runs keep keyword search and their CV is never sent for embedding.
 - **Your CV keeps its design.** A tailored CV is only useful if it still looks like yours. A Word CV is edited in place (`lib/cv-docx.ts`): each line in the editor is one paragraph, a line diff maps the edit back, and only the changed characters are rewritten, so a bold "Frontend:" label or a tab-aligned date survives. A new line copies the paragraph above it, so a new bullet is a bullet, and a paragraph Word needs (the last one in a table cell, a section break) is emptied, never removed. A PDF can't be edited like that, since text doesn't reflow and fonts are often subset, so Fitcheck reads its font, sizes, accent colour and centred header (`lib/cv-style.ts`) and lays the CV out to match. Edits only go into the Word file they were made from: a fingerprint of the CV text is saved with each edit.
+- **Analytics without tracking.** Product numbers live in Fitcheck's own Postgres, not a third-party tool: no cookies, no IP addresses, no browser fingerprint. Most of the funnel (sign-ups, CVs, jobs, analyses, tailoring) is read from tables that already exist; events only cover what they don't (tab visits, downloads, where jobs come from). Page paths are stored as route patterns (`/jobs/[id]`), never real ids. A private `/insights` page, limited to `ADMIN_EMAILS`, shows the funnel, visits and messages from the in-app **Feedback** button.
+- **Keyword check is code, not a model.** It compares the post's technologies with the CV, counting other spellings (k8s, Postgres, TS) but not everyday words ("the rest of the team" isn't REST). Same input, same answer, no tokens.
 - **Job posts are untrusted.** They're written by strangers, so they're fenced as data, cleaned in code and tested with an injection eval in CI (see [Evals](#evals)).
 - **Bounded agent.** It has at most 8 steps and 12 GitHub calls per analysis, so a run costs and takes a predictable amount.
 - **Respect the sites.** Fitcheck reads job links politely. Sites that block automated readers (LinkedIn, Indeed, Glassdoor) get a "paste the text" message or the bookmarklet, never a workaround.
@@ -164,7 +166,7 @@ Pay with the test card `4242 4242 4242 4242`, any future date and any CVC.
 ## Tests
 
 ```bash
-bun run test        # 242 unit tests: extraction rules, agent tools, search, scoring, pricing, payments, CV and letter files, injection guards
+bun run test        # 249 unit tests: extraction rules, agent tools, search, scoring, pricing, payments, CV and letter files, injection guards, keyword check
 bun run check:vector # pgvector SQL against a throwaway user (no AI calls)
 bun run e2e         # 5 Playwright tests against the running app
 bun run lint        # Biome

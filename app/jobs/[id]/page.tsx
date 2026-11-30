@@ -24,6 +24,7 @@ import { AnalysisSection } from "./analysis-section";
 import { InterviewPanel } from "./interview-panel";
 import { JobCost } from "./job-cost";
 import { JobTabs } from "./job-tabs";
+import { KeywordCheckCard } from "./keyword-check";
 import { TailorPanel } from "./tailor-panel";
 
 export const metadata: Metadata = { title: "Job · Fitcheck" };
@@ -158,6 +159,9 @@ async function JobDetails({
         report={
           <>
             <AnalysisSection jobId={job.id} autoStart={query.analyze === "1"} />
+            <Suspense fallback={null}>
+              <KeywordCheckCard jobId={job.id} userId={user.id} job={data} />
+            </Suspense>
 
             <RequirementList title="Must have" items={data.mustHave} />
             <RequirementList title="Nice to have" items={data.niceToHave} />
