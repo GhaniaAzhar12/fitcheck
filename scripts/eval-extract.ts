@@ -4,6 +4,7 @@
 //   bun run eval:extract --provider ollama        → local, free, no limits
 //   bun run eval:extract --provider google --model gemini-3.5-flash-lite
 //   bun run eval:extract --case 05                → one case (prefix match)
+//   bun run eval:extract --min 95                 → exit 1 below 95 overall (CI)
 //
 // Results are saved to evals/results/<date>-<model>.json.
 
@@ -27,6 +28,7 @@ const { values: args } = parseArgs({
     provider: { type: "string" },
     model: { type: "string" },
     case: { type: "string" },
+    min: { type: "string" },
   },
 });
 
@@ -159,4 +161,9 @@ await writeFile(
   )}\n`,
 );
 console.log(`\nSaved ${file.replace(`${process.cwd()}/`, "")}`);
+const min = args.min ? Number(args.min) : null;
+if (min !== null && summary.overall < min) {
+  console.error(`Overall ${summary.overall} is below the minimum of ${min}.`);
+  process.exit(1);
+}
 process.exit(0);

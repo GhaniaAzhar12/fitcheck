@@ -22,7 +22,8 @@
     "eval:extract": "bun --conditions=react-server scripts/eval-extract.ts",
     "eval:evidence": "bun --conditions=react-server scripts/eval-evidence.ts",
     "check:vector": "bun --conditions=react-server scripts/check-vector-search.ts",
-    "eval:retrieval": "bun --conditions=react-server scripts/eval-retrieval.ts"
+    "eval:retrieval": "bun --conditions=react-server scripts/eval-retrieval.ts",
+    "eval:injection": "bun --conditions=react-server scripts/eval-injection.ts"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.106",

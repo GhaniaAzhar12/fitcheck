@@ -18,6 +18,7 @@ import { db } from "@/lib/db";
 import { JobExtraction } from "@/lib/job-extraction";
 import { readInterview, readTailored } from "@/lib/saved-tailoring";
 import { requireSession } from "@/lib/session";
+import { injectionSignals } from "@/lib/untrusted";
 
 import { AnalysisSection } from "./analysis-section";
 import { InterviewPanel } from "./interview-panel";
@@ -90,6 +91,8 @@ async function JobDetails({
     data.minYearsExperience !== null && `${data.minYearsExperience}+ years`,
     data.salary,
   ].filter((fact): fact is string => Boolean(fact));
+  // Read from the post as pasted: hidden notes to AI tools, scam requests.
+  const signals = injectionSignals(job.rawText);
 
   return (
     <div className="flex flex-col gap-4">
@@ -133,6 +136,23 @@ async function JobDetails({
           ) : null}
         </CardHeader>
       </Card>
+
+      {signals.length ? (
+        <div
+          role="note"
+          className="rounded-lg border border-partial/30 bg-partial/5 px-4 py-3 text-sm"
+        >
+          <p className="font-medium text-partial">
+            This post contains text aimed at AI tools or asking for money or
+            documents
+          </p>
+          <p className="mt-1 text-muted-foreground">
+            For example: “{signals[0]}”. Fitcheck ignored it when reading the
+            requirements. Check the employer on its official website before you
+            share anything or pay.
+          </p>
+        </div>
+      ) : null}
 
       <JobTabs
         report={

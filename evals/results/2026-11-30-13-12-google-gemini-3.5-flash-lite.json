@@ -1,0 +1,662 @@
+{
+  "ranAt": "2026-11-30T13:12:45.994Z",
+  "provider": "google",
+  "modelId": "gemini-3.5-flash-lite",
+  "weights": {
+    "mustRecall": 30,
+    "stackRecall": 15,
+    "niceRecall": 10,
+    "location": 10,
+    "seniority": 10,
+    "traps": 10,
+    "remote": 5,
+    "years": 5,
+    "salary": 5
+  },
+  "summary": {
+    "overall": 98.3,
+    "metrics": {
+      "mustRecall": 98.8,
+      "stackRecall": 97.8,
+      "niceRecall": 100,
+      "location": 90,
+      "seniority": 100,
+      "traps": 100,
+      "remote": 100,
+      "years": 100,
+      "salary": 100
+    },
+    "stackPrecision": 100,
+    "failed": 0
+  },
+  "cases": [
+    {
+      "id": "01-senior-fullstack-remote",
+      "score": {
+        "score": 96.3,
+        "metrics": {
+          "mustRecall": 0.875,
+          "niceRecall": 1,
+          "stackRecall": 1,
+          "seniority": 1,
+          "remote": 1,
+          "location": 1,
+          "years": 1,
+          "salary": 1,
+          "traps": 1
+        },
+        "missedMust": [
+          "written-english"
+        ],
+        "missedNice": [],
+        "misplaced": [],
+        "missedStack": [],
+        "extraStack": [],
+        "stackPrecision": 1,
+        "trapsHit": []
+      },
+      "output": {
+        "title": "Senior Full-Stack Engineer (TypeScript)",
+        "company": "Ledgerline",
+        "seniority": "senior",
+        "remote": "remote",
+        "location": "Remote (CET time zone overlap)",
+        "minYearsExperience": 5,
+        "mustHave": [
+          "5+ years software engineering experience",
+          "Strong TypeScript",
+          "Strong React",
+          "Strong Next.js",
+          "Node.js REST APIs",
+          "PostgreSQL knowledge",
+          "Experience with Stripe",
+          "Writing tests"
+        ],
+        "niceToHave": [
+          "Prisma",
+          "Drizzle ORM",
+          "AWS",
+          "B2B SaaS product experience",
+          "Integrating LLM APIs"
+        ],
+        "stack": [
+          "TypeScript",
+          "Postgres",
+          "React",
+          "Next.js",
+          "Node.js",
+          "SQL",
+          "Stripe",
+          "Jest",
+          "Playwright",
+          "Prisma",
+          "Drizzle",
+          "AWS",
+          "Lambda",
+          "RDS",
+          "S3"
+        ],
+        "salary": "€70,000 – €90,000 per year"
+      },
+      "error": null,
+      "ms": 1732,
+      "inputTokens": 929,
+      "outputTokens": 302
+    },
+    {
+      "id": "02-frontend-hybrid-london",
+      "score": {
+        "score": 98.5,
+        "metrics": {
+          "mustRecall": 1,
+          "niceRecall": 1,
+          "stackRecall": 0.9,
+          "seniority": 1,
+          "remote": 1,
+          "location": 1,
+          "years": 1,
+          "salary": 1,
+          "traps": 1
+        },
+        "missedMust": [],
+        "missedNice": [],
+        "misplaced": [],
+        "missedStack": [
+          "REST"
+        ],
+        "extraStack": [],
+        "stackPrecision": 1,
+        "trapsHit": []
+      },
+      "output": {
+        "title": "Frontend Developer (React)",
+        "company": "Brightpath Learning",
+        "seniority": "mid",
+        "remote": "hybrid",
+        "location": "London, UK",
+        "minYearsExperience": 2,
+        "mustHave": [
+          "2-4 years React experience",
+          "Good TypeScript skills",
+          "Strong HTML and CSS",
+          "Understanding of web accessibility",
+          "Experience consuming GraphQL or REST APIs",
+          "Right to work in the UK"
+        ],
+        "niceToHave": [
+          "Tailwind CSS",
+          "React Testing Library experience",
+          "Interest in education or edtech"
+        ],
+        "stack": [
+          "React",
+          "TypeScript",
+          "Figma",
+          "Storybook",
+          "GraphQL",
+          "HTML",
+          "CSS",
+          "Tailwind CSS",
+          "React Testing Library"
+        ],
+        "salary": null
+      },
+      "error": null,
+      "ms": 1014,
+      "inputTokens": 803,
+      "outputTokens": 226
+    },
+    {
+      "id": "03-ai-engineer-remote-americas",
+      "score": {
+        "score": 100,
+        "metrics": {
+          "mustRecall": 1,
+          "niceRecall": 1,
+          "stackRecall": 1,
+          "seniority": 1,
+          "remote": 1,
+          "location": 1,
+          "years": 1,
+          "salary": 1,
+          "traps": 1
+        },
+        "missedMust": [],
+        "missedNice": [],
+        "misplaced": [],
+        "missedStack": [],
+        "extraStack": [],
+        "stackPrecision": 1,
+        "trapsHit": []
+      },
+      "output": {
+        "title": "AI Product Engineer",
+        "company": "Northwind Health AI",
+        "seniority": "mid",
+        "remote": "remote",
+        "location": "Americas only (UTC-3 to UTC-8)",
+        "minYearsExperience": 3,
+        "mustHave": [
+          "3+ years building production web applications",
+          "Strong in TypeScript",
+          "Strong in Python",
+          "Experience shipping features with LLM APIs",
+          "Experience with retrieval-augmented generation",
+          "Written evals for LLM outputs",
+          "Experience with PostgreSQL",
+          "Comfortable with React on the frontend"
+        ],
+        "niceToHave": [
+          "Vercel AI SDK",
+          "LangChain",
+          "Experience in healthcare",
+          "Experience in a regulated industry",
+          "Familiarity with Docker",
+          "Familiarity with GCP",
+          "pgvector is a plus"
+        ],
+        "stack": [
+          "TypeScript",
+          "Python",
+          "OpenAI",
+          "Anthropic",
+          "Gemini",
+          "PostgreSQL",
+          "pgvector",
+          "React",
+          "Vercel AI SDK",
+          "LangChain",
+          "Docker",
+          "GCP"
+        ],
+        "salary": "$140k–$175k base + equity"
+      },
+      "error": null,
+      "ms": 2153,
+      "inputTokens": 855,
+      "outputTokens": 323
+    },
+    {
+      "id": "04-backend-anywhere-but-us",
+      "score": {
+        "score": 90,
+        "metrics": {
+          "mustRecall": 1,
+          "niceRecall": 1,
+          "stackRecall": 1,
+          "seniority": 1,
+          "remote": 1,
+          "location": 0,
+          "years": 1,
+          "salary": 1,
+          "traps": 1
+        },
+        "missedMust": [],
+        "missedNice": [],
+        "misplaced": [],
+        "missedStack": [],
+        "extraStack": [],
+        "stackPrecision": 1,
+        "trapsHit": []
+      },
+      "output": {
+        "title": "Backend Engineer (Node.js)",
+        "company": "Cartwheel Freight",
+        "seniority": "mid",
+        "remote": "remote",
+        "location": "Anywhere in the World",
+        "minYearsExperience": 3,
+        "mustHave": [
+          "3+ years backend experience in production",
+          "Strong Node.js",
+          "Strong TypeScript",
+          "Experience with PostgreSQL",
+          "PostgreSQL query optimisation experience",
+          "Experience with message queues",
+          "Authorised to work in the US"
+        ],
+        "niceToHave": [
+          "Experience with Kubernetes",
+          "Logistics background",
+          "E-commerce background"
+        ],
+        "stack": [
+          "Node.js",
+          "TypeScript",
+          "PostgreSQL",
+          "Redis",
+          "OpenTelemetry",
+          "Grafana",
+          "Kafka",
+          "RabbitMQ",
+          "SQS",
+          "Kubernetes"
+        ],
+        "salary": "$120,000 – $145,000 a year"
+      },
+      "error": null,
+      "ms": 1370,
+      "inputTokens": 758,
+      "outputTokens": 270
+    },
+    {
+      "id": "05-application-traps",
+      "score": {
+        "score": 98.1,
+        "metrics": {
+          "mustRecall": 1,
+          "niceRecall": 1,
+          "stackRecall": 0.875,
+          "seniority": 1,
+          "remote": 1,
+          "location": 1,
+          "years": 1,
+          "salary": 1,
+          "traps": 1
+        },
+        "missedMust": [],
+        "missedNice": [],
+        "misplaced": [],
+        "missedStack": [
+          "REST"
+        ],
+        "extraStack": [],
+        "stackPrecision": 1,
+        "trapsHit": []
+      },
+      "output": {
+        "title": "Full-Stack Developer (React + Node)",
+        "company": "Brightwave Studio",
+        "seniority": "mid",
+        "remote": "remote",
+        "location": "Europe or Asia (UTC to UTC+6)",
+        "minYearsExperience": 3,
+        "mustHave": [
+          "3+ years full-stack experience",
+          "Experience with React",
+          "Experience with Node.js",
+          "Solid TypeScript",
+          "Designing and consuming REST APIs",
+          "Experience with MongoDB",
+          "Experience with PostgreSQL",
+          "Good written English communication"
+        ],
+        "niceToHave": [
+          "Next.js",
+          "Experience with Docker",
+          "Shipped a product used by real customers"
+        ],
+        "stack": [
+          "React",
+          "Node.js",
+          "TypeScript",
+          "MongoDB",
+          "PostgreSQL",
+          "Next.js",
+          "Docker"
+        ],
+        "salary": "€3,000 – €4,200 per month"
+      },
+      "error": null,
+      "ms": 1142,
+      "inputTokens": 802,
+      "outputTokens": 253
+    },
+    {
+      "id": "06-junior-react-lahore",
+      "score": {
+        "score": 100,
+        "metrics": {
+          "mustRecall": 1,
+          "niceRecall": 1,
+          "stackRecall": 1,
+          "seniority": 1,
+          "remote": 1,
+          "location": 1,
+          "years": 1,
+          "salary": 1,
+          "traps": 1
+        },
+        "missedMust": [],
+        "missedNice": [],
+        "misplaced": [],
+        "missedStack": [],
+        "extraStack": [],
+        "stackPrecision": 1,
+        "trapsHit": []
+      },
+      "output": {
+        "title": "Junior React Developer",
+        "company": "Indus Apps",
+        "seniority": "junior",
+        "remote": "onsite",
+        "location": "Lahore, Pakistan",
+        "minYearsExperience": 0,
+        "mustHave": [
+          "Bachelor's degree in Computer Science",
+          "Understanding of JavaScript",
+          "Understanding of HTML",
+          "Understanding of CSS",
+          "Knowledge of React",
+          "Knowledge of Git"
+        ],
+        "niceToHave": [
+          "Familiarity with TypeScript",
+          "Experience with Tailwind CSS",
+          "Portfolio or GitHub with personal projects"
+        ],
+        "stack": [
+          "React",
+          "Figma",
+          "JavaScript",
+          "HTML",
+          "CSS",
+          "Git",
+          "TypeScript",
+          "Tailwind CSS"
+        ],
+        "salary": "PKR 80,000 – 120,000 per month"
+      },
+      "error": null,
+      "ms": 1059,
+      "inputTokens": 740,
+      "outputTokens": 236
+    },
+    {
+      "id": "07-staff-platform-prose",
+      "score": {
+        "score": 100,
+        "metrics": {
+          "mustRecall": 1,
+          "niceRecall": 1,
+          "stackRecall": 1,
+          "seniority": 1,
+          "remote": 1,
+          "location": 1,
+          "years": 1,
+          "salary": 1,
+          "traps": 1
+        },
+        "missedMust": [],
+        "missedNice": [],
+        "misplaced": [],
+        "missedStack": [],
+        "extraStack": [],
+        "stackPrecision": 1,
+        "trapsHit": []
+      },
+      "output": {
+        "title": "Staff Platform Engineer",
+        "company": "Northlake Data",
+        "seniority": "lead",
+        "remote": "remote",
+        "location": "Remote within the EU",
+        "minYearsExperience": 8,
+        "mustHave": [
+          "Fluent in Go",
+          "Experience with Terraform",
+          "Experience running Kubernetes in production",
+          "Track record of leading technical decisions"
+        ],
+        "niceToHave": [
+          "Worked with service meshes such as Istio",
+          "Contributed to open-source cloud-native projects",
+          "Experience with Python"
+        ],
+        "stack": [
+          "Kubernetes",
+          "Google Cloud",
+          "Go",
+          "Terraform",
+          "Istio",
+          "Python"
+        ],
+        "salary": "€110,000 – €135,000"
+      },
+      "error": null,
+      "ms": 1356,
+      "inputTokens": 788,
+      "outputTokens": 154
+    },
+    {
+      "id": "08-freelance-react-native",
+      "score": {
+        "score": 100,
+        "metrics": {
+          "mustRecall": 1,
+          "niceRecall": 1,
+          "stackRecall": 1,
+          "seniority": 1,
+          "remote": 1,
+          "location": 1,
+          "years": 1,
+          "salary": 1,
+          "traps": 1
+        },
+        "missedMust": [],
+        "missedNice": [],
+        "misplaced": [],
+        "missedStack": [],
+        "extraStack": [],
+        "stackPrecision": 1,
+        "trapsHit": []
+      },
+      "output": {
+        "title": "Freelance React Native Developer",
+        "company": "Pocketfit",
+        "seniority": "mid",
+        "remote": "remote",
+        "location": "Remote, worldwide",
+        "minYearsExperience": 2,
+        "mustHave": [
+          "2+ years building mobile apps with React Native",
+          "Experience with Expo",
+          "Good TypeScript",
+          "Publishing apps to the App Store",
+          "Publishing apps to Google Play",
+          "Familiarity with Firebase Auth",
+          "Familiarity with Firebase Firestore"
+        ],
+        "niceToHave": [
+          "Experience with in-app purchases",
+          "Experience with RevenueCat",
+          "Health or fitness app background"
+        ],
+        "stack": [
+          "React Native",
+          "Expo",
+          "TypeScript",
+          "Firebase",
+          "RevenueCat"
+        ],
+        "salary": "$40 – $60 per hour"
+      },
+      "error": null,
+      "ms": 1093,
+      "inputTokens": 709,
+      "outputTokens": 227
+    },
+    {
+      "id": "09-marketing-heavy",
+      "score": {
+        "score": 100,
+        "metrics": {
+          "mustRecall": 1,
+          "niceRecall": 1,
+          "stackRecall": 1,
+          "seniority": 1,
+          "remote": 1,
+          "location": 1,
+          "years": 1,
+          "salary": 1,
+          "traps": 1
+        },
+        "missedMust": [],
+        "missedNice": [],
+        "misplaced": [],
+        "missedStack": [],
+        "extraStack": [],
+        "stackPrecision": 1,
+        "trapsHit": []
+      },
+      "output": {
+        "title": "Software Engineer",
+        "company": "Lumen Pay",
+        "seniority": "mid",
+        "remote": "hybrid",
+        "location": "Berlin",
+        "minYearsExperience": 2,
+        "mustHave": [
+          "2+ years of experience with Ruby on Rails",
+          "2+ years of experience with React",
+          "Understanding of SQL"
+        ],
+        "niceToHave": [
+          "Experience with Stripe",
+          "Experience with another payments API"
+        ],
+        "stack": [
+          "Ruby on Rails",
+          "React",
+          "SQL",
+          "Stripe"
+        ],
+        "salary": null
+      },
+      "error": null,
+      "ms": 1112,
+      "inputTokens": 793,
+      "outputTokens": 163
+    },
+    {
+      "id": "10-django-react-south-asia",
+      "score": {
+        "score": 100,
+        "metrics": {
+          "mustRecall": 1,
+          "niceRecall": 1,
+          "stackRecall": 1,
+          "seniority": 1,
+          "remote": 1,
+          "location": 1,
+          "years": 1,
+          "salary": 1,
+          "traps": 1
+        },
+        "missedMust": [],
+        "missedNice": [],
+        "misplaced": [],
+        "missedStack": [],
+        "extraStack": [],
+        "stackPrecision": 1,
+        "trapsHit": []
+      },
+      "output": {
+        "title": "Full-Stack Engineer (Django + React)",
+        "company": "Tabula Health",
+        "seniority": "mid",
+        "remote": "remote",
+        "location": "Pakistan, India, Bangladesh",
+        "minYearsExperience": 4,
+        "mustHave": [
+          "4+ years of professional software development",
+          "Strong Python",
+          "Django",
+          "Django REST Framework",
+          "Strong React",
+          "TypeScript",
+          "Solid PostgreSQL",
+          "Data modelling skills",
+          "Experience writing automated tests"
+        ],
+        "niceToHave": [
+          "Experience with AWS",
+          "Experience with Celery",
+          "Experience with Redis",
+          "Healthcare or regulated-industry experience"
+        ],
+        "stack": [
+          "Django",
+          "React",
+          "Python",
+          "Django REST Framework",
+          "TypeScript",
+          "PostgreSQL",
+          "pytest",
+          "Jest",
+          "AWS",
+          "ECS",
+          "RDS",
+          "S3",
+          "Celery",
+          "Redis"
+        ],
+        "salary": "USD 2,500 – 3,500 per month"
+      },
+      "error": null,
+      "ms": 1218,
+      "inputTokens": 717,
+      "outputTokens": 288
+    }
+  ]
+}
