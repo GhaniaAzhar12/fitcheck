@@ -200,10 +200,24 @@ async function TailorSection({
       orderBy: { createdAt: "desc" },
       select: { id: true, tailored: true, interview: true },
     }),
-    db.profile.findUnique({ where: { userId }, select: { cvText: true } }),
+    db.profile.findUnique({
+      where: { userId },
+      select: { cvText: true, cvFileType: true },
+    }),
   ]);
+  // A Word CV is edited line for line against its own paragraphs, so it
+  // starts as-is; a PDF's text gets its line breaks tidied first.
+  const word = profile?.cvFileType === "docx";
   const cv = profile?.cvText
-    ? { original: profile.cvText, starting: tidyCv(profile.cvText) }
+    ? {
+        original: profile.cvText,
+        starting: word ? profile.cvText : tidyCv(profile.cvText),
+        kind: word
+          ? ("word" as const)
+          : profile.cvFileType === "pdf"
+            ? ("pdf" as const)
+            : ("text" as const),
+      }
     : null;
   // Saved results: shown as-is, no model call on reload.
   const savedTailored = readTailored(analysis?.tailored);

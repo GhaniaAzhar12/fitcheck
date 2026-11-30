@@ -15,12 +15,48 @@ import {
   StandardFonts,
 } from "pdf-lib";
 
+import type { CvStyle } from "./cv-style";
 import { type CvBlock, cvBlocks } from "./cv-text";
 import { documentFileName, drawable, wrapText } from "./pdf-text";
 
 // Turns the person's edited CV (plain text) into a PDF or Word file with a
 // simple one-column layout: name, contact line, section headings with a
-// rule, roles with the date on the right, and bullets.
+// rule, roles with the date on the right, and bullets. When the uploaded
+// CV's look is known (lib/cv-style.ts), the layout takes its font, sizes,
+// accent colour and centred header, so it reads like the person's own CV.
+
+type Look = {
+  serif: boolean;
+  /** For Word, which uses the font installed on the reader's computer. */
+  font: string;
+  body: number;
+  name: number;
+  heading: number;
+  /** "rrggbb", no hash */
+  accent: string | null;
+  centered: boolean;
+};
+
+const clamp = (n: number, min: number, max: number) =>
+  Math.min(max, Math.max(min, n));
+
+export function cvLook(style: CvStyle | null): Look {
+  const body = clamp(style?.bodySize ?? 10, 9, 12);
+  return {
+    serif: style?.serif ?? false,
+    font: style?.font ?? "Calibri",
+    body,
+    name: clamp(style?.nameSize ?? 18, 14, 28),
+    heading: clamp(style?.headingSize ?? 11, body, 16),
+    accent: style?.accent?.replace("#", "") ?? null,
+    centered: style?.centered ?? false,
+  };
+}
+
+function hexToRgb(hex: string) {
+  const n = Number.parseInt(hex, 16);
+  return rgb(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255);
+}
 
 export function cvFileName(
   company: string | null,
@@ -39,17 +75,28 @@ function nameOf(blocks: CvBlock[]): string {
 
 const PAGE = { width: 595.28, height: 841.89 }; // A4 in points
 const MARGIN = 50;
-const BODY = 10;
-const LEADING = 13.5;
 const GREY = rgb(0.35, 0.35, 0.35);
+const BLACK = rgb(0, 0, 0);
 
-export async function tailoredCvPdf(text: string): Promise<Uint8Array> {
+export async function tailoredCvPdf(
+  text: string,
+  style: CvStyle | null = null,
+): Promise<Uint8Array> {
+  const look = cvLook(style);
+  const BODY = look.body;
+  const LEADING = Math.round(BODY * 1.35 * 10) / 10;
+  const accent = look.accent ? hexToRgb(look.accent) : BLACK;
   const blocks = cvBlocks(text);
   const pdf = await PDFDocument.create();
   pdf.setTitle(`CV: ${nameOf(blocks)}`);
   pdf.setAuthor(nameOf(blocks));
-  const regular = await pdf.embedFont(StandardFonts.Helvetica);
-  const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  // PDFs can only use built-in fonts here, so pick the closest kind.
+  const regular = await pdf.embedFont(
+    look.serif ? StandardFonts.TimesRoman : StandardFonts.Helvetica,
+  );
+  const bold = await pdf.embedFont(
+    look.serif ? StandardFonts.TimesRomanBold : StandardFonts.HelveticaBold,
+  );
   const width = PAGE.width - MARGIN * 2;
 
   let page: PDFPage = pdf.addPage([PAGE.width, PAGE.height]);
@@ -67,8 +114,9 @@ export async function tailoredCvPdf(text: string): Promise<Uint8Array> {
       size = BODY,
       indent = 0,
       maxWidth = width - indent,
-      color = rgb(0, 0, 0),
+      color = BLACK,
       leading = LEADING,
+      center = false,
     }: {
       font?: PDFFont;
       size?: number;
@@ -76,11 +124,15 @@ export async function tailoredCvPdf(text: string): Promise<Uint8Array> {
       maxWidth?: number;
       color?: ReturnType<typeof rgb>;
       leading?: number;
+      center?: boolean;
     } = {},
   ) => {
     for (const line of wrapText(drawable(value, font), font, size, maxWidth)) {
       room(leading);
-      page.drawText(line, { x: MARGIN + indent, y, size, font, color });
+      const x = center
+        ? MARGIN + (width - font.widthOfTextAtSize(line, size)) / 2
+        : MARGIN + indent;
+      page.drawText(line, { x, y, size, font, color });
       y -= leading;
     }
   };
@@ -88,20 +140,36 @@ export async function tailoredCvPdf(text: string): Promise<Uint8Array> {
   for (const block of blocks) {
     switch (block.kind) {
       case "name":
-        lines(block.text, { font: bold, size: 18, leading: 24 });
+        lines(block.text, {
+          font: bold,
+          size: look.name,
+          leading: look.name * 1.3,
+          color: accent,
+          center: look.centered,
+        });
         break;
       case "contact":
-        lines(block.text, { size: 9.5, color: GREY, leading: 13 });
+        lines(block.text, {
+          size: BODY - 0.5,
+          color: GREY,
+          leading: LEADING - 0.5,
+          center: look.centered,
+        });
         break;
       case "heading":
         y -= 8;
         room(LEADING * 3);
-        lines(block.text, { font: bold, size: 11, leading: 5 });
+        lines(block.text, {
+          font: bold,
+          size: look.heading,
+          leading: 5,
+          color: accent,
+        });
         page.drawLine({
           start: { x: MARGIN, y },
           end: { x: MARGIN + width, y },
           thickness: 0.6,
-          color: GREY,
+          color: look.accent ? accent : GREY,
         });
         y -= 13;
         break;
@@ -156,7 +224,14 @@ export async function tailoredCvPdf(text: string): Promise<Uint8Array> {
 
 // ---------- Word ----------
 
-export async function tailoredCvDocx(text: string): Promise<Buffer> {
+export async function tailoredCvDocx(
+  text: string,
+  style: CvStyle | null = null,
+): Promise<Buffer> {
+  const look = cvLook(style);
+  const half = (pt: number) => Math.round(pt * 2);
+  const accent = look.accent ?? undefined;
+  const center = look.centered ? AlignmentType.CENTER : AlignmentType.LEFT;
   const blocks = cvBlocks(text);
   const children: Paragraph[] = [];
   for (const block of blocks) {
@@ -165,7 +240,15 @@ export async function tailoredCvDocx(text: string): Promise<Buffer> {
         children.push(
           new Paragraph({
             spacing: { after: 60 },
-            children: [new TextRun({ text: block.text, bold: true, size: 36 })],
+            alignment: center,
+            children: [
+              new TextRun({
+                text: block.text,
+                bold: true,
+                size: half(look.name),
+                color: accent,
+              }),
+            ],
           }),
         );
         break;
@@ -173,8 +256,13 @@ export async function tailoredCvDocx(text: string): Promise<Buffer> {
         children.push(
           new Paragraph({
             spacing: { after: 0 },
+            alignment: center,
             children: [
-              new TextRun({ text: block.text, size: 19, color: "595959" }),
+              new TextRun({
+                text: block.text,
+                size: half(look.body - 0.5),
+                color: "595959",
+              }),
             ],
           }),
         );
@@ -187,11 +275,18 @@ export async function tailoredCvDocx(text: string): Promise<Buffer> {
               bottom: {
                 style: BorderStyle.SINGLE,
                 size: 6,
-                color: "808080",
+                color: look.accent ?? "808080",
                 space: 2,
               },
             },
-            children: [new TextRun({ text: block.text, bold: true })],
+            children: [
+              new TextRun({
+                text: block.text,
+                bold: true,
+                size: half(look.heading),
+                color: accent,
+              }),
+            ],
           }),
         );
         break;
@@ -236,7 +331,9 @@ export async function tailoredCvDocx(text: string): Promise<Buffer> {
     creator: nameOf(blocks),
     title: `CV: ${nameOf(blocks)}`,
     styles: {
-      default: { document: { run: { font: "Calibri", size: 21 } } },
+      default: {
+        document: { run: { font: look.font, size: half(look.body) } },
+      },
     },
     sections: [
       {

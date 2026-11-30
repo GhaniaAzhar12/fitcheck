@@ -20,7 +20,12 @@ export const SavedTailored = z.object({
   // editedAt is set once the person has changed the generated note.
   coverNote: Checked.extend({ editedAt: z.string().optional() }),
   // The person's own CV, edited for this job. Absent until they save one.
-  cv: Checked.extend({ editedAt: z.string() }).optional(),
+  // `source` identifies the uploaded CV it was edited from, so a Word file
+  // is only edited in place when it's still the same CV.
+  cv: Checked.extend({
+    editedAt: z.string(),
+    source: z.string().optional(),
+  }).optional(),
   ...Meta,
 });
 export type SavedTailored = z.infer<typeof SavedTailored>;
@@ -87,12 +92,18 @@ export function withEditedCv(
   text: string,
   unverified: string[],
   now: Date,
+  source?: string,
 ): SavedTailored | { error: string } {
   const clean = cleanEdit(text, MAX_TAILORED_CV_CHARS, "CV");
   if ("error" in clean) return clean;
   return {
     ...saved,
-    cv: { text: clean.text, unverified, editedAt: now.toISOString() },
+    cv: {
+      text: clean.text,
+      unverified,
+      editedAt: now.toISOString(),
+      ...(source ? { source } : {}),
+    },
   };
 }
 

@@ -6,8 +6,10 @@ import { redirect } from "next/navigation";
 
 import { aiChoiceFrom } from "@/lib/ai-choice";
 import { saveCvChunks } from "@/lib/cv-chunks";
-import { CvError, readCvPdf } from "@/lib/cv-pdf";
+import { readCvFile } from "@/lib/cv-file";
+import { CvError } from "@/lib/cv-pdf";
 import { db } from "@/lib/db";
+import { Prisma } from "@/lib/generated/prisma/client";
 import { GitHubError, listPublicRepos } from "@/lib/github";
 import { getModel } from "@/lib/model";
 import { MAX_REPOS, MIN_REPOS, minReposFor } from "@/lib/onboarding";
@@ -24,19 +26,23 @@ export async function uploadCv(
   if (!session) return { error: "Your session ended. Sign in again." };
 
   const file = formData.get("cv");
-  if (!(file instanceof File)) return { error: "Choose a PDF file first." };
+  if (!(file instanceof File))
+    return { error: "Choose a PDF or Word file first." };
 
   try {
-    const cv = await readCvPdf(file);
+    const cv = await readCvFile(file);
+    const saved = {
+      cvText: cv.text,
+      cvFileName: cv.fileName,
+      cvPages: cv.pages,
+      cvFile: cv.bytes,
+      cvFileType: cv.type,
+      cvStyle: cv.style ?? Prisma.JsonNull,
+    };
     await db.profile.upsert({
       where: { userId: session.user.id },
-      create: {
-        userId: session.user.id,
-        cvText: cv.text,
-        cvFileName: cv.fileName,
-        cvPages: cv.pages,
-      },
-      update: { cvText: cv.text, cvFileName: cv.fileName, cvPages: cv.pages },
+      create: { userId: session.user.id, ...saved },
+      update: saved,
     });
     // Searchable chunks for the new CV. A failure here doesn't fail the
     // upload: the next analysis syncs the chunks with the saved CV.

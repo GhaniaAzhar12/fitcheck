@@ -143,3 +143,13 @@ export function cvBlocks(text: string): CvBlock[] {
       (i < blocks.length - 1 && blocks[i + 1].kind !== "heading"),
   );
 }
+
+/** A short, stable id for a CV's text, to tell whether it has changed. */
+export function cvFingerprint(text: string): string {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return `${text.length.toString(36)}-${hash.toString(36)}`;
+}

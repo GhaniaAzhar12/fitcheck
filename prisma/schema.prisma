@@ -83,10 +83,17 @@ model Profile {
   id         String   @id @default(cuid())
   userId     String   @unique
   user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  /// Plain text pulled from the uploaded CV. The PDF itself is not stored.
+  /// Plain text pulled from the uploaded CV. For a Word CV, one line per
+  /// paragraph, in the file's order (lib/cv-docx.ts relies on that).
   cvText     String?
   cvFileName String?
   cvPages    Int?
+  /// The uploaded file itself, so tailored downloads keep its look.
+  cvFile     Bytes?
+  /// "pdf" or "docx"
+  cvFileType String?
+  /// Fonts, sizes and colours read from the file (lib/cv-style.ts)
+  cvStyle    Json?
   /// GitHub repos chosen as evidence, as "owner/name".
   repos      String[] @default([])
   createdAt  DateTime @default(now())

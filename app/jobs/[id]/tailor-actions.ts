@@ -3,6 +3,7 @@
 import type { Evidence } from "@/lib/agent/evidence";
 import { aiChoiceFrom } from "@/lib/ai-choice";
 import { aiErrorMessage, errorSummary } from "@/lib/ai-errors";
+import { cvFingerprint } from "@/lib/cv-text";
 import { db } from "@/lib/db";
 import type { Prisma } from "@/lib/generated/prisma/client";
 import {
@@ -58,8 +59,17 @@ async function saveEdit(
     profile?.cvText ?? "",
     (analysis.evidence ?? []) as Evidence[],
   );
-  const edit = part === "cv" ? withEditedCv : withEditedCoverNote;
-  const next = edit(saved, text, unverifiedNumbers(text, sources), new Date());
+  const unverified = unverifiedNumbers(text, sources);
+  const next =
+    part === "cv"
+      ? withEditedCv(
+          saved,
+          text,
+          unverified,
+          new Date(),
+          profile?.cvText ? cvFingerprint(profile.cvText) : undefined,
+        )
+      : withEditedCoverNote(saved, text, unverified, new Date());
   if ("error" in next) return { ok: false, error: next.error };
 
   await db.analysis.update({

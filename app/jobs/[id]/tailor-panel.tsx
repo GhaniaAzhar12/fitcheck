@@ -22,7 +22,11 @@ export function TailorPanel({
   /** Previously generated text, so a reload costs no model call. */
   saved: Tailored | null;
   /** The CV from Set up, raw and tidied, for the per-job CV editor. */
-  cv: { original: string; starting: string } | null;
+  cv: {
+    original: string;
+    starting: string;
+    kind: "word" | "pdf" | "text";
+  } | null;
 }) {
   const [state, formAction, pending] = useActionState<TailorState, FormData>(
     tailorApplication,
@@ -119,6 +123,7 @@ export function TailorPanel({
               analysisId={analysisId}
               original={cv.original}
               starting={cv.starting}
+              kind={cv.kind}
               initial={result.cv}
             />
           ) : null}

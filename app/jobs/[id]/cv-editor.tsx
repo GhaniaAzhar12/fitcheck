@@ -21,6 +21,7 @@ export function CvEditor({
   analysisId,
   original,
   starting,
+  kind,
   initial,
 }: {
   analysisId: string;
@@ -28,6 +29,8 @@ export function CvEditor({
   original: string;
   /** The same CV, tidied: what an unedited tailored CV starts as. */
   starting: string;
+  /** What was uploaded: a Word CV is edited in place on download. */
+  kind: "word" | "pdf" | "text";
   /** The saved edit for this job, if any. */
   initial?: Saved;
 }) {
@@ -196,7 +199,9 @@ export function CvEditor({
                     dateStyle: "medium",
                     timeStyle: "short",
                   })}.`
-                : "Paste in the bullets above or change any line. Start lines with • for bullets."}
+                : kind === "word"
+                  ? "Each line is a paragraph of your Word CV. Change any line; a new line takes the style of the line above."
+                  : "Paste in the bullets above or change any line. Start lines with • for bullets."}
             </span>
             {text !== starting ? (
               <Button
@@ -211,6 +216,14 @@ export function CvEditor({
           </>
         )}
       </div>
+
+      <p className="text-xs text-muted-foreground">
+        {kind === "word"
+          ? "Word download: your own file with only the words changed, so the design stays exactly the same. PDF: your fonts and colours in a clean layout; for an exact PDF, open the Word file and save it as PDF."
+          : kind === "pdf"
+            ? "Downloads use your CV's font, sizes and colours in a clean layout. To keep your exact design, upload your CV as a Word file in Set up."
+            : "To match your CV's look, upload it again in Set up (Word keeps the exact design)."}
+      </p>
 
       {error ? (
         <p
