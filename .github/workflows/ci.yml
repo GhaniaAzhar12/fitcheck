@@ -31,7 +31,9 @@ jobs:
           bun-version: 1.4.2
       - run: bun install --frozen-lockfile
       - run: bun run lint
-      - run: bunx tsc --noEmit
+      # next typegen writes PageProps, LayoutProps and RouteContext into
+      # .next/types, which a fresh checkout doesn't have.
+      - run: bun run typecheck
       - run: bun run test
 
   evals:
