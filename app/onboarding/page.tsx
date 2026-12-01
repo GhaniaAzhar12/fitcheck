@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { ConnectGitHubButton } from "@/components/connect-github-button";
 import { CardSkeleton } from "@/components/skeletons";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -22,19 +23,21 @@ import {
 } from "@/lib/onboarding";
 import { requireSession } from "@/lib/session";
 
+import { chooseCvOnly } from "./actions";
 import { CvUploadForm } from "./cv-upload-form";
 import { ModelSettings } from "./model-settings";
 import { RepoPicker } from "./repo-picker";
 
 export const metadata: Metadata = { title: "Set up · Fitcheck" };
 
-const STEPS = ["Your CV", "Your repos", "AI model"] as const;
+const STEPS = ["Your CV", "Your code", "AI model"] as const;
 
 type Profile = {
   cvText: string | null;
   cvFileName: string | null;
   cvPages: number | null;
   repos: string[];
+  cvOnly: boolean;
   updatedAt: Date;
 } | null;
 
@@ -54,8 +57,8 @@ export default function OnboardingPage({
           Set up Fitcheck
         </h1>
         <p className="text-muted-foreground">
-          Fitcheck looks for proof in your CV and GitHub repos. Takes about a
-          minute.
+          Fitcheck looks for proof in your CV, and in your GitHub code if you
+          write code. Takes about a minute.
         </p>
       </div>
       <Suspense fallback={<CardSkeleton lines={5} />}>
@@ -76,6 +79,7 @@ async function Onboarding({
       cvFileName: true,
       cvPages: true,
       repos: true,
+      cvOnly: true,
       updatedAt: true,
     },
   });
@@ -132,7 +136,11 @@ async function Onboarding({
 
       {step === 1 ? <CvStep profile={profile} /> : null}
       {step === 2 ? (
-        <ReposStep userId={user.id} saved={profile?.repos ?? []} />
+        <ReposStep
+          userId={user.id}
+          saved={profile?.repos ?? []}
+          cvOnly={profile?.cvOnly ?? false}
+        />
       ) : null}
       {step === 3 ? <ModelStep /> : null}
     </>
@@ -190,44 +198,82 @@ function CvStep({ profile }: { profile: Profile }) {
 async function ReposStep({
   userId,
   saved,
+  cvOnly,
 }: {
   userId: string;
   saved: string[];
+  cvOnly: boolean;
 }) {
-  let content: React.ReactNode;
-  try {
-    const repos = await listPublicRepos(userId);
-    content = repos.length ? (
-      <RepoPicker repos={repos} saved={saved} min={minReposFor(repos.length)} />
-    ) : (
-      <p className="text-sm text-muted-foreground">
-        You don't have any public repos yet. Make one of your projects public on
-        GitHub, then reload this page.
-      </p>
-    );
-  } catch (error) {
-    content = (
-      <p
-        role="alert"
-        className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive"
-      >
-        {error instanceof GitHubError
-          ? error.message
-          : "We couldn't load your repos. Try again."}
-      </p>
-    );
+  // Google sign-ins have no GitHub token until they connect GitHub here.
+  const github = await db.account.findFirst({
+    where: { userId, providerId: "github" },
+    select: { id: true },
+  });
+
+  let picker: React.ReactNode = null;
+  if (github) {
+    try {
+      const repos = await listPublicRepos(userId);
+      picker = repos.length ? (
+        <RepoPicker
+          repos={repos}
+          saved={saved}
+          min={minReposFor(repos.length)}
+        />
+      ) : (
+        <p className="text-sm text-muted-foreground">
+          You don't have any public repos yet. Make one of your projects public
+          on GitHub and reload this page, or use your CV only for now.
+        </p>
+      );
+    } catch (error) {
+      picker = (
+        <p
+          role="alert"
+          className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive"
+        >
+          {error instanceof GitHubError
+            ? error.message
+            : "We couldn't load your repos. Try again."}
+        </p>
+      );
+    }
   }
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>2. Choose your evidence repos</CardTitle>
+        <CardTitle>2. Add your code (optional)</CardTitle>
         <CardDescription>
-          Pick 3–{MAX_REPOS} public repos that show your best work. Fitcheck
-          reads their code to find proof for each job requirement.
+          If you write code, pick 3–{MAX_REPOS} public GitHub repos: Fitcheck
+          reads them and cites the file that proves each skill. No code to show?
+          Use your CV alone. You can change this any time.
         </CardDescription>
       </CardHeader>
-      <CardContent>{content}</CardContent>
+      <CardContent className="flex flex-col gap-5">
+        {cvOnly ? (
+          <output className="block rounded-lg border bg-muted/40 px-3 py-2 text-sm">
+            You're using your CV only. Add repos below if you'd like code
+            evidence too.
+          </output>
+        ) : null}
+        {github ? picker : <ConnectGitHubButton />}
+        <form
+          action={chooseCvOnly}
+          className="flex flex-col gap-1 border-t pt-4"
+        >
+          <p className="text-sm text-muted-foreground">
+            {github
+              ? "Rather not use your code?"
+              : "Not a developer, or prefer not to connect GitHub?"}
+          </p>
+          <div>
+            <Button type="submit" variant="outline">
+              {cvOnly ? "Keep using my CV only" : "Continue with my CV only"}
+            </Button>
+          </div>
+        </form>
+      </CardContent>
     </Card>
   );
 }

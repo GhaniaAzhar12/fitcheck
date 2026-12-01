@@ -3,6 +3,7 @@ import { Suspense } from "react";
 
 import { SignInButton } from "@/components/sign-in-button";
 import { buttonVariants } from "@/components/ui/button";
+import { signInProviders } from "@/lib/auth";
 import { getSession } from "@/lib/session";
 
 // ─── Sample report (fictional job), shown in the hero ────────────────────────
@@ -136,7 +137,7 @@ const STEPS = [
   },
   {
     title: "It looks for proof",
-    body: "An AI agent searches your CV and reads the GitHub repos you choose, and cites the line it found.",
+    body: "An AI agent searches your CV, and the GitHub repos you choose if you write code, and cites the line it found.",
   },
   {
     title: "Decide, then tailor",
@@ -168,16 +169,24 @@ export default function Home() {
             Find out if you fit the job before you apply.
           </h1>
           <p className="max-w-[46ch] text-lg leading-relaxed text-muted-foreground">
-            Paste a job post. Fitcheck reads your CV and your GitHub code, shows
-            the proof for each requirement, and tells you plainly whether to
-            apply.
+            Paste a job post. Fitcheck reads your CV, and your GitHub code if
+            you write code, shows the proof for each requirement, and tells you
+            plainly whether to apply.
           </p>
           <div className="flex flex-col items-start gap-2">
-            <Suspense fallback={<SignInButton className={HERO_CTA} />}>
+            <Suspense
+              fallback={
+                <SignInButton
+                  className={HERO_CTA}
+                  providers={signInProviders()}
+                />
+              }
+            >
               <AuthAction />
             </Suspense>
             <p className="text-sm text-muted-foreground">
-              Free to use. Sign in with GitHub so it can read your repos.
+              Free to use. Adding your GitHub repos is optional: without them,
+              Fitcheck works from your CV alone.
             </p>
           </div>
         </div>
@@ -255,7 +264,8 @@ export default function Home() {
 
 async function AuthAction() {
   const session = await getSession();
-  if (!session) return <SignInButton className={HERO_CTA} />;
+  if (!session)
+    return <SignInButton className={HERO_CTA} providers={signInProviders()} />;
   return (
     <Link
       href="/dashboard"

@@ -147,7 +147,7 @@ export async function saveRepos(
 
     const updated = await db.profile.updateMany({
       where: { userId: session.user.id },
-      data: { repos: selected },
+      data: { repos: selected, cvOnly: false },
     });
     if (updated.count === 0) {
       return { selected, error: "Upload your CV first (step 1)." };
@@ -162,4 +162,18 @@ export async function saveRepos(
   }
 
   redirect("/onboarding?step=3");
+}
+
+/**
+ * Finishes step 2 without GitHub: the analysis uses the CV alone. Any
+ * repos chosen before are cleared, so nothing is read from GitHub.
+ */
+export async function chooseCvOnly(): Promise<void> {
+  const session = await getSession();
+  if (!session) redirect("/");
+  const updated = await db.profile.updateMany({
+    where: { userId: session.user.id },
+    data: { cvOnly: true, repos: [] },
+  });
+  redirect(updated.count ? "/onboarding?step=3" : "/onboarding?step=1");
 }

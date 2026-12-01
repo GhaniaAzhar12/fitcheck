@@ -45,9 +45,10 @@ async function UserCard() {
   // New users set up their CV and repos before anything else.
   const profile = await db.profile.findUnique({
     where: { userId: user.id },
-    select: { cvText: true, repos: true },
+    select: { cvText: true, repos: true, cvOnly: true },
   });
   if (!isOnboarded(profile)) redirect("/onboarding");
+  const repoCount = profile?.repos.length ?? 0;
 
   return (
     <Card>
@@ -64,8 +65,10 @@ async function UserCard() {
         <div className="flex flex-1 flex-col gap-1">
           <CardTitle>Hi, {user.name}</CardTitle>
           <CardDescription>
-            {user.email} · {profile?.repos.length} evidence repo
-            {profile?.repos.length === 1 ? "" : "s"}
+            {user.email} ·{" "}
+            {repoCount
+              ? `${repoCount} evidence repo${repoCount === 1 ? "" : "s"}`
+              : "CV only"}
           </CardDescription>
         </div>
         <Link

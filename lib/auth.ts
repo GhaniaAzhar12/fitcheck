@@ -12,6 +12,19 @@ function required(name: string) {
   return value;
 }
 
+/** Google sign-in is on when its client id and secret are set. */
+export function googleEnabled(): boolean {
+  return Boolean(
+    process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET,
+  );
+}
+
+/** Sign-in buttons to show, most familiar first. */
+export function signInProviders(): Provider[] {
+  return googleEnabled() ? ["google", "github"] : ["github"];
+}
+export type Provider = "google" | "github";
+
 // BETTER_AUTH_SECRET and BETTER_AUTH_URL are read from the environment.
 export const auth = betterAuth({
   appName: "Fitcheck",
@@ -20,6 +33,25 @@ export const auth = betterAuth({
     github: {
       clientId: required("GITHUB_CLIENT_ID"),
       clientSecret: required("GITHUB_CLIENT_SECRET"),
+    },
+    // Optional: sign-in for people without GitHub. Off until both are set.
+    ...(googleEnabled()
+      ? {
+          google: {
+            clientId: required("GOOGLE_CLIENT_ID"),
+            clientSecret: required("GOOGLE_CLIENT_SECRET"),
+            prompt: "select_account" as const,
+          },
+        }
+      : {}),
+  },
+  account: {
+    accountLinking: {
+      enabled: true,
+      // Both check the email address is the person's, so signing in with
+      // either one reaches the same account, and a Google user can connect
+      // GitHub later for code evidence.
+      trustedProviders: ["google", "github"],
     },
   },
   // Must stay last: lets server actions set auth cookies.

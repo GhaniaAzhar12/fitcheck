@@ -17,7 +17,9 @@ test.describe("signed out", () => {
     ).toBeVisible();
     await expect(page.getByText("Nothing in your CV or repos")).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "Sign in with GitHub" }).first(),
+      page
+        .getByRole("button", { name: /(Sign in|Continue) with GitHub/ })
+        .first(),
     ).toBeVisible();
   });
 
@@ -37,7 +39,7 @@ test.describe("signed out", () => {
       r.url().startsWith("https://github.com/login/oauth/authorize"),
     );
     await page
-      .getByRole("button", { name: "Sign in with GitHub" })
+      .getByRole("button", { name: /(Sign in|Continue) with GitHub/ })
       .first()
       .click();
     const url = new URL((await toGitHub).url());

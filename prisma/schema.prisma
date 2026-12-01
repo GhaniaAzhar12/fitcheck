@@ -97,6 +97,8 @@ model Profile {
   cvStyle    Json?
   /// GitHub repos chosen as evidence, as "owner/name".
   repos      String[] @default([])
+  /// Chose to use the CV alone, without GitHub repos.
+  cvOnly     Boolean  @default(false)
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 

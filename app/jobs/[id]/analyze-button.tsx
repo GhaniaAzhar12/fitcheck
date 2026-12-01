@@ -11,7 +11,7 @@ import { type AnalyzeState, analyzeJob } from "./actions";
 /** What the agent is probably doing, by seconds elapsed. */
 function hint(seconds: number) {
   if (seconds < 4) return "Searching your CV…";
-  if (seconds < 15) return "Reading your GitHub repos…";
+  if (seconds < 15) return "Searching your CV and code…";
   if (seconds < 45) return "Judging each requirement…";
   return "Still working. The free AI tier can be slow at busy times…";
 }

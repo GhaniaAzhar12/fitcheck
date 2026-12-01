@@ -3,17 +3,26 @@ export const MAX_REPOS = 6;
 
 export type OnboardingStep = 1 | 2 | 3;
 
-type ProfileLike = { cvText: string | null; repos: string[] } | null;
+type ProfileLike = {
+  cvText: string | null;
+  repos: string[];
+  cvOnly?: boolean;
+} | null;
 
-/** Onboarding is done once there is a CV and at least one evidence repo. */
+/** Step 2 is done once repos are chosen, or the person chose the CV alone. */
+function hasEvidenceChoice(profile: NonNullable<ProfileLike>): boolean {
+  return profile.repos.length > 0 || Boolean(profile.cvOnly);
+}
+
+/** Onboarding is done once there is a CV and a choice about repos. */
 export function isOnboarded(profile: ProfileLike): boolean {
-  return Boolean(profile?.cvText && profile.repos.length > 0);
+  return Boolean(profile?.cvText && hasEvidenceChoice(profile));
 }
 
 /** The first step that still needs doing. */
 export function nextStep(profile: ProfileLike): OnboardingStep {
   if (!profile?.cvText) return 1;
-  if (!profile.repos.length) return 2;
+  if (!hasEvidenceChoice(profile)) return 2;
   return 3;
 }
 

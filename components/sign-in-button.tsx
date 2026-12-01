@@ -4,35 +4,64 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
+import { cn } from "@/lib/utils";
 
-export function SignInButton({ className }: { className?: string } = {}) {
-  const [pending, setPending] = useState(false);
+type Provider = "google" | "github";
+
+const LABEL: Record<Provider, string> = {
+  google: "Google",
+  github: "GitHub",
+};
+
+/**
+ * One button per sign-in provider; the first is the main one. The server
+ * decides which are on (lib/auth.ts signInProviders).
+ */
+export function SignInButton({
+  className,
+  providers = ["github"],
+}: {
+  className?: string;
+  providers?: Provider[];
+} = {}) {
+  const [pending, setPending] = useState<Provider | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  async function signIn() {
-    setPending(true);
+  async function signIn(provider: Provider) {
+    setPending(provider);
     setError(null);
     const { error } = await authClient.signIn.social({
-      provider: "github",
+      provider,
       callbackURL: "/dashboard",
     });
-    // On success the browser is already on its way to GitHub.
+    // On success the browser is already on its way to the provider.
     if (error) {
-      setError(error.message ?? "Couldn't start GitHub sign-in. Try again.");
-      setPending(false);
+      setError(
+        error.message ??
+          `Couldn't start ${LABEL[provider]} sign-in. Try again.`,
+      );
+      setPending(null);
     }
   }
 
   return (
     <div className="flex flex-col items-start gap-2">
-      <Button
-        size="lg"
-        onClick={signIn}
-        disabled={pending}
-        className={className}
-      >
-        {pending ? "Opening GitHub…" : "Sign in with GitHub"}
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        {providers.map((provider, i) => (
+          <Button
+            key={provider}
+            size="lg"
+            variant={i === 0 ? "default" : "outline"}
+            onClick={() => signIn(provider)}
+            disabled={pending !== null}
+            className={cn(i === 0 && className)}
+          >
+            {pending === provider
+              ? `Opening ${LABEL[provider]}…`
+              : `${providers.length > 1 ? "Continue" : "Sign in"} with ${LABEL[provider]}`}
+          </Button>
+        ))}
+      </div>
       {error ? (
         <p role="alert" className="text-sm text-destructive">
           {error}

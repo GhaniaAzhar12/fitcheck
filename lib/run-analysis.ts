@@ -23,6 +23,12 @@ import {
 /** A message that is safe to show the user as-is. */
 export class AnalysisError extends Error {}
 
+/** Used when there are no repos: the repo tools aren't offered, so never called. */
+const NO_REPOS: RepoApi = {
+  listTree: () => Promise.reject(new GitHubError("No GitHub repos chosen.")),
+  readText: () => Promise.reject(new GitHubError("No GitHub repos chosen.")),
+};
+
 /**
  * Runs the evidence agent for one of the user's jobs and saves the run.
  * Failed runs are saved too (status FAILED with the reason), then re-thrown.
@@ -54,12 +60,10 @@ export async function runAnalysis({
 
   const profile = await db.profile.findUnique({
     where: { userId },
-    select: { cvText: true, repos: true },
+    select: { cvText: true, repos: true, cvOnly: true },
   });
   if (!isOnboarded(profile) || !profile?.cvText) {
-    throw new AnalysisError(
-      "Finish Set up (CV and repos) before analysing a job.",
-    );
+    throw new AnalysisError("Finish Set up before analysing a job.");
   }
 
   // Protect the shared free tier: own keys and local models are unlimited.
@@ -88,7 +92,12 @@ export async function runAnalysis({
   });
 
   try {
-    const github = githubOverride ?? octokitRepoApi(await githubFor(userId));
+    // CV-only: no repos, so no GitHub token is needed at all.
+    const github =
+      githubOverride ??
+      (profile.repos.length
+        ? octokitRepoApi(await githubFor(userId))
+        : NO_REPOS);
     const result = await findEvidence({
       job: extracted.data,
       cvText: profile.cvText,

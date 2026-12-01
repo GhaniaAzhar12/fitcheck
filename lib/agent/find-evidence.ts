@@ -324,13 +324,15 @@ export async function findEvidence(options: {
   }
 
   const log = new Map<string, ToolCallLog>();
+  const allTools = createEvidenceTools({
+    cvText,
+    repos,
+    github,
+    searchCv: options.searchCv,
+  });
   const tools = withLogging(
-    createEvidenceTools({
-      cvText,
-      repos,
-      github,
-      searchCv: options.searchCv,
-    }),
+    // CV-only profiles: no repos, so the repo tools aren't offered at all.
+    repos.length ? allTools : { search_cv: allTools.search_cv },
     log,
     options.onToolCall,
   );
@@ -341,7 +343,11 @@ export async function findEvidence(options: {
   const research = await generateText({
     model,
     instructions: RESEARCH_INSTRUCTIONS,
-    prompt: `${fence("job_details", `Job: ${job.title}${job.company ? ` at ${job.company}` : ""}\nStack: ${job.stack.join(", ") || "not stated"}`)}\n\n${fence("requirements", reqText)}\n\nCandidate's repos: ${repos.join(", ") || "none"}`,
+    prompt: `${fence("job_details", `Job: ${job.title}${job.company ? ` at ${job.company}` : ""}\nStack: ${job.stack.join(", ") || "not stated"}`)}\n\n${fence("requirements", reqText)}\n\n${
+      repos.length
+        ? `Candidate's repos: ${repos.join(", ")}`
+        : "The candidate chose to be judged on their CV alone: there are no repos. Use search_cv only, with a few wordings per requirement."
+    }`,
     tools,
     stopWhen: [stepCountIs(MAX_STEPS), githubCallsAtLeast(MAX_GITHUB_CALLS)],
     temperature: 0,

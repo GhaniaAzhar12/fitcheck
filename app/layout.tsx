@@ -25,7 +25,7 @@ const plexMono = IBM_Plex_Mono({
 export const metadata: Metadata = {
   title: "Fitcheck",
   description:
-    "Paste a job post and see how well you fit it, with proof from your own CV and GitHub code.",
+    "Paste a job post and see how well you fit it, with proof from your own CV, and your GitHub code if you write code.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

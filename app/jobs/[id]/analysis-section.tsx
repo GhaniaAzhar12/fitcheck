@@ -46,7 +46,7 @@ export async function AnalysisSection({
         <CardTitle>Fit analysis</CardTitle>
         <CardDescription>
           {done
-            ? "How your CV and GitHub repos match each requirement."
+            ? "How your CV, and your code if you added repos, match each requirement."
             : "Fitcheck searches your CV and reads your repos for proof of each requirement."}
         </CardDescription>
       </CardHeader>
