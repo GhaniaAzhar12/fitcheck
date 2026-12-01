@@ -33,6 +33,10 @@ export const auth = betterAuth({
     github: {
       clientId: required("GITHUB_CLIENT_ID"),
       clientSecret: required("GITHUB_CLIENT_SECRET"),
+      // Signing out of Fitcheck doesn't sign you out of GitHub, which would
+      // otherwise log you straight back in. This shows GitHub's account
+      // picker every time, so you can switch accounts.
+      prompt: "select_account",
     },
     // Optional: sign-in for people without GitHub. Off until both are set.
     ...(googleEnabled()
