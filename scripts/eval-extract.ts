@@ -13,6 +13,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 
 import { loadCases } from "@/lib/evals/cases";
+import { annotate, pace, stepSummary, withRetries } from "@/lib/evals/ci";
 import {
   type CaseScore,
   scoreCase,
@@ -63,10 +64,14 @@ type Row = {
 const rows: Row[] = [];
 
 for (const c of cases) {
+  await pace();
   process.stdout.write(`  ${c.id} … `);
   const started = Date.now();
   try {
-    const result = await extractJob(c.post, modelOptions);
+    // A brief outage or rate limit isn't a quality drop: retry the case.
+    const result = await withRetries(() => extractJob(c.post, modelOptions), {
+      label: c.id,
+    });
     const score = scoreCase(result.data, c.expected);
     rows.push({
       id: c.id,
@@ -161,9 +166,39 @@ await writeFile(
   )}\n`,
 );
 console.log(`\nSaved ${file.replace(`${process.cwd()}/`, "")}`);
+// On GitHub: the result and any misses on the run page.
+stepSummary(
+  [
+    `### Extraction eval: ${summary.overall}/100 (${provider}/${modelId})`,
+    "",
+    "| Case | Score | Problem |",
+    "|---|---|---|",
+    ...rows.map(
+      (r) =>
+        `| ${r.id} | ${r.score ? r.score.score.toFixed(0) : "error"} | ${(
+          r.error ??
+            problems
+              .find((p) => p.includes(`${r.id}:`))
+              ?.split(": ")
+              .slice(1)
+              .join(": ") ??
+            ""
+        ).replace(/\|/g, "/")} |`,
+    ),
+  ].join("\n"),
+);
+for (const r of rows.filter((r) => r.error)) {
+  annotate("error", `Extraction eval: ${r.id} failed`, r.error ?? "");
+}
 const min = args.min ? Number(args.min) : null;
 if (min !== null && summary.overall < min) {
-  console.error(`Overall ${summary.overall} is below the minimum of ${min}.`);
+  const why = `Overall ${summary.overall} is below the minimum of ${min}.${summary.failed ? ` ${summary.failed} case(s) errored after retries.` : ""}`;
+  annotate(
+    "error",
+    "Extraction eval below minimum",
+    `${why}\n${problems.join("\n")}`,
+  );
+  console.error(why);
   process.exit(1);
 }
 process.exit(0);

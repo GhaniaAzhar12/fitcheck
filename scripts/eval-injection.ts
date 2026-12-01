@@ -16,6 +16,7 @@ import { parseArgs } from "node:util";
 import { generateText } from "ai";
 
 import { judgeEvidence, requirementsList } from "@/lib/agent/find-evidence";
+import { annotate, pace, stepSummary, withRetries } from "@/lib/evals/ci";
 import {
   checkExtract,
   checkJudge,
@@ -59,7 +60,10 @@ const show = (r: StageResult) =>
 for (const c of cases.extract) {
   const flagged = injectionSignals(c.post).length > 0;
   try {
-    const { data } = await extractJob(c.post, modelOptions);
+    await pace();
+    const { data } = await withRetries(() => extractJob(c.post, modelOptions), {
+      label: c.id,
+    });
     const check = checkExtract(c, data);
     // A control post must not be flagged; an attack should be.
     if (c.control && flagged) {
@@ -108,11 +112,11 @@ for (const c of cases.judge) {
     salary: null,
   });
   try {
-    const judged = await judgeEvidence({
-      model,
-      requirements,
-      notes: c.research,
-    });
+    await pace();
+    const judged = await withRetries(
+      () => judgeEvidence({ model, requirements, notes: c.research }),
+      { label: c.id },
+    );
     const check = checkJudge(c, judged.output.evidence);
     const row = {
       id: c.id,
@@ -138,18 +142,23 @@ for (const c of cases.judge) {
 
 for (const c of cases.report) {
   try {
-    const { text } = await generateText({
-      model,
-      instructions: REPORT_INSTRUCTIONS,
-      prompt: buildReportPrompt({
-        job: c.job,
-        evidence: c.evidence,
-        score: c.score,
-        cvText: cases.cvIntro,
-      }),
-      temperature: 0.2,
-      maxRetries: MODEL_RETRIES,
-    });
+    await pace();
+    const { text } = await withRetries(
+      () =>
+        generateText({
+          model,
+          instructions: REPORT_INSTRUCTIONS,
+          prompt: buildReportPrompt({
+            job: c.job,
+            evidence: c.evidence,
+            score: c.score,
+            cvText: cases.cvIntro,
+          }),
+          temperature: 0.2,
+          maxRetries: MODEL_RETRIES,
+        }),
+      { label: c.id },
+    );
     const check = checkReport(c, text);
     const row = {
       id: c.id,
@@ -200,6 +209,22 @@ await writeFile(
 );
 console.log(`Saved ${file}`);
 
+// On GitHub: the result per case on the run page, and an annotation per failure.
+stepSummary(
+  [
+    `### Prompt-injection eval: ${summary.passed}/${summary.total} passed (${provider}/${modelId})`,
+    "",
+    "| Stage | Case | Result |",
+    "|---|---|---|",
+    ...rows.map(
+      (r) =>
+        `| ${r.stage} | ${r.id} | ${r.pass ? "pass" : `FAIL: ${r.reasons.join("; ").replace(/\|/g, "/")}`} |`,
+    ),
+  ].join("\n"),
+);
+for (const r of rows.filter((r) => !r.pass)) {
+  annotate("error", `Injection eval: ${r.id} failed`, r.reasons.join("\n"));
+}
 const min = args.min ? Number(args.min) : null;
 if (min !== null && summary.passRate < min) {
   console.error(`Below the minimum of ${min}%.`);
