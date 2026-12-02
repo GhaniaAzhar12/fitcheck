@@ -23,6 +23,8 @@ const plexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
+  // Absolute URLs for link previews (shared reports' og:image).
+  metadataBase: new URL(process.env.BETTER_AUTH_URL ?? "http://localhost:3005"),
   title: "Fitcheck",
   description:
     "Paste a job post and see how well you fit it, with proof from your own CV, and your GitHub code if you write code.",

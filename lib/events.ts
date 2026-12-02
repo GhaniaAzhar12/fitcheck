@@ -8,6 +8,8 @@ export const EVENT_NAMES = [
   "job_added",
   "download",
   "feedback_sent",
+  "share_created",
+  "share_stopped",
 ] as const;
 export type EventName = (typeof EVENT_NAMES)[number];
 
@@ -24,6 +26,8 @@ export function routePattern(path: string): string {
   const parts = clean
     .split("/")
     .map((part) => (ID_SEGMENT.test(part) ? "[id]" : part));
+  // A shared report's token is its only key: never store it.
+  if (parts[1] === "r" && parts[2]) parts[2] = "[token]";
   return (parts.join("/") || "/").slice(0, 120);
 }
 

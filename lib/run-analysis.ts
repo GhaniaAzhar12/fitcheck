@@ -3,6 +3,7 @@ import "server-only";
 import { findEvidence } from "@/lib/agent/find-evidence";
 import { octokitRepoApi, type RepoApi } from "@/lib/agent/repo-files";
 import { fitScore } from "@/lib/agent/score";
+import { createTracer } from "@/lib/agent/trace";
 import type { AiChoice } from "@/lib/ai-choice";
 import { aiErrorMessage, errorSummary } from "@/lib/ai-errors";
 import { refundCredit, spendCredit } from "@/lib/credits";
@@ -84,12 +85,15 @@ export async function runAnalysis({
 
   const { provider, modelId } = getModel(aiChoice);
   const started = Date.now();
-  const cvSearch = await cvSearcherFor({
-    userId,
-    cvText: profile.cvText,
-    jobId: job.id,
-    aiChoice,
-  });
+  const tracer = createTracer(started);
+  const cvSearch = await tracer.time("Prepare CV search", () =>
+    cvSearcherFor({
+      userId,
+      cvText: profile.cvText as string,
+      jobId: job.id,
+      aiChoice,
+    }),
+  );
 
   try {
     // CV-only: no repos, so no GitHub token is needed at all.
@@ -105,6 +109,7 @@ export async function runAnalysis({
       repos: profile.repos,
       github,
       modelOptions: aiChoice,
+      tracer,
       onToolCall: (c) =>
         console.info(
           `[analysis ${job.id}] step ${c.step || "?"} ${c.ok ? "✓" : "✗"} ${c.tool} ${c.ms}ms · ${c.summary}`,
@@ -119,6 +124,7 @@ export async function runAnalysis({
         evidence: result.evidence,
         // Tool inputs come from the model as JSON, so this is safe to store.
         toolCalls: result.toolCalls as unknown as Prisma.InputJsonValue,
+        trace: result.trace as unknown as Prisma.InputJsonValue,
         score,
         provider: result.provider,
         model: result.modelId,

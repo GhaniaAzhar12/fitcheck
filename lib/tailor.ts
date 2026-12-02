@@ -9,6 +9,7 @@ import type { JobExtraction } from "@/lib/job-extraction";
 import { getModel, MODEL_RETRIES } from "@/lib/model";
 import type { SavedTailored } from "@/lib/saved-tailoring";
 import { unverifiedNumbers } from "@/lib/tailor-check";
+import { telemetry } from "@/lib/telemetry";
 import { UNTRUSTED_RULE } from "@/lib/untrusted";
 
 const TIMEOUT_MS = 90_000;
@@ -77,6 +78,7 @@ export async function generateTailored({
   const notes = evidenceNotes(evidence);
 
   const { output, usage } = await generateText({
+    telemetry: telemetry("tailor"),
     model,
     instructions: INSTRUCTIONS,
     prompt: [

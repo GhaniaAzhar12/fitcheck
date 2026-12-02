@@ -1,4 +1,4 @@
-import { Badge } from "@/components/ui/badge";
+import { EvidenceList } from "@/components/evidence-list";
 import {
   Card,
   CardContent,
@@ -7,16 +7,13 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import type { Evidence, ToolCallLog } from "@/lib/agent/evidence";
+import { readTrace } from "@/lib/agent/trace";
 import { db } from "@/lib/db";
 
+import { AgentTrace } from "./agent-trace";
 import { AnalyzeButton } from "./analyze-button";
 import { FitReport } from "./fit-report";
-
-const STATUS = {
-  met: { icon: "✅", label: "Met" },
-  partial: { icon: "⚠️", label: "Partial" },
-  gap: { icon: "❌", label: "Gap" },
-} as const;
+import { ShareButton } from "./share-button";
 
 export async function AnalysisSection({
   jobId,
@@ -37,6 +34,7 @@ export async function AnalysisSection({
   const done = latest?.status === "DONE" ? latest : null;
   const evidence = (done?.evidence ?? []) as Evidence[];
   const toolCalls = (done?.toolCalls ?? []) as ToolCallLog[];
+  const trace = readTrace(done?.trace);
   const count = (s: Evidence["status"]) =>
     evidence.filter((e) => e.status === s).length;
 
@@ -70,6 +68,13 @@ export async function AnalysisSection({
                 {count("met")} met · {count("partial")} partial · {count("gap")}{" "}
                 gap
               </p>
+              <div className="ml-auto pb-1">
+                <ShareButton
+                  key={done.id}
+                  analysisId={done.id}
+                  initialToken={done.shareToken}
+                />
+              </div>
             </div>
 
             {/* Keyed by run so a new analysis starts a fresh report. */}
@@ -82,55 +87,29 @@ export async function AnalysisSection({
             <h3 className="border-t pt-4 text-sm font-semibold">
               Evidence for each requirement
             </h3>
-            <ul className="-mt-2 flex flex-col divide-y">
-              {evidence.map((e) => (
-                <li
-                  key={`${e.kind}-${e.requirement}`}
-                  className="flex gap-3 py-3"
-                >
-                  <span aria-hidden className="pt-0.5">
-                    {STATUS[e.status].icon}
-                  </span>
-                  <div className="flex min-w-0 flex-1 flex-col gap-1">
-                    <p className="text-sm font-medium">
-                      <span className="sr-only">
-                        {STATUS[e.status].label}:{" "}
-                      </span>
-                      {e.requirement}
-                      {e.kind === "niceToHave" ? (
-                        <Badge variant="outline" className="ml-2 align-middle">
-                          nice to have
-                        </Badge>
-                      ) : null}
-                    </p>
-                    {e.proof ? (
-                      <p className="text-sm text-muted-foreground">{e.proof}</p>
-                    ) : null}
-                    {e.source.ref ? (
-                      <p className="break-all font-mono text-xs text-muted-foreground">
-                        {e.source.type === "cv" ? "CV · " : ""}
-                        {e.source.ref}
-                      </p>
-                    ) : null}
-                  </div>
-                </li>
-              ))}
-            </ul>
+            <EvidenceList evidence={evidence} className="-mt-2" />
 
             <details className="rounded-lg border p-3 text-sm">
               <summary className="cursor-pointer font-medium">
                 How the agent worked ({toolCalls.length} tool calls in{" "}
                 {done.steps} steps)
               </summary>
-              <ol className="mt-3 flex flex-col gap-1 font-mono text-xs">
-                {toolCalls.map((c, i) => (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: calls can repeat
-                  <li key={i} className={c.ok ? "" : "text-destructive"}>
-                    {c.step}. {c.ok ? "✓" : "✗"} {c.tool}(
-                    {JSON.stringify(c.input)}) · {c.ms} ms · {c.summary}
-                  </li>
-                ))}
-              </ol>
+              <div className="mt-3">
+                {trace?.length ? (
+                  <AgentTrace spans={trace} />
+                ) : (
+                  // Analyses from before tracing: the plain tool log.
+                  <ol className="flex flex-col gap-1 font-mono text-xs">
+                    {toolCalls.map((c, i) => (
+                      // biome-ignore lint/suspicious/noArrayIndexKey: calls can repeat
+                      <li key={i} className={c.ok ? "" : "text-destructive"}>
+                        {c.step}. {c.ok ? "✓" : "✗"} {c.tool}(
+                        {JSON.stringify(c.input)}) · {c.ms} ms · {c.summary}
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </div>
             </details>
 
             <p className="text-xs text-muted-foreground">

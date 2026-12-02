@@ -4,6 +4,7 @@ import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { embed, embedMany } from "ai";
 
 import type { AiChoice } from "@/lib/ai-choice";
+import { telemetry } from "@/lib/telemetry";
 
 /** The embedding model id, as sent to Google. */
 export const EMBED_MODEL_ID = "gemini-embedding-001";
@@ -53,6 +54,7 @@ export async function embedDocuments(
 ): Promise<{ vectors: number[][]; tokens: number; ms: number }> {
   const started = Date.now();
   const { embeddings, usage } = await embedMany({
+    telemetry: telemetry("embed-cv"),
     model: model(),
     values: texts,
     dimensions: EMBED_DIMENSIONS,
@@ -72,6 +74,7 @@ export async function embedQuery(
   text: string,
 ): Promise<{ vector: number[]; tokens: number }> {
   const { embedding, usage } = await embed({
+    telemetry: telemetry("embed-query"),
     model: model(),
     value: text,
     dimensions: EMBED_DIMENSIONS,

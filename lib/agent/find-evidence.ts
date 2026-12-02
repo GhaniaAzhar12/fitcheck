@@ -8,6 +8,7 @@ import {
 
 import type { JobExtraction } from "@/lib/job-extraction";
 import { getModel, MODEL_RETRIES } from "@/lib/model";
+import { telemetry } from "@/lib/telemetry";
 import { fence, isSelfClaim, UNTRUSTED_RULE } from "@/lib/untrusted";
 
 import { chunkCv } from "./cv-search";
@@ -19,6 +20,7 @@ import {
 import type { CvSearcher } from "./hybrid-search";
 import type { RepoApi } from "./repo-files";
 import { createEvidenceTools } from "./tools";
+import { createTracer, type Tracer, type TraceSpan } from "./trace";
 
 export const MAX_STEPS = 8;
 /** GitHub calls (list/read). CV searches are local and free, so not counted. */
@@ -267,12 +269,16 @@ export function judgeEvidence({
   model,
   requirements,
   notes,
+  tracer,
 }: {
   model: ReturnType<typeof getModel>["model"];
   requirements: Requirement[];
   notes: string;
+  tracer?: Tracer;
 }) {
   return generateText({
+    ...tracer?.callbacks("judge"),
+    telemetry: telemetry("judge-evidence"),
     model,
     instructions: JUDGE_INSTRUCTIONS,
     prompt: `${fence("requirements", requirementsText(requirements))}\n\n${fence("research_notes", notes)}`,
@@ -285,6 +291,8 @@ export function judgeEvidence({
 
 export type FindEvidenceResult = {
   evidence: Evidence[];
+  /** Every model and tool call with its timing (lib/agent/trace.ts). */
+  trace: TraceSpan[];
   toolCalls: ToolCallLog[];
   steps: number;
   ms: number;
@@ -304,7 +312,10 @@ export async function findEvidence(options: {
   modelOptions?: Parameters<typeof getModel>[0];
   /** Called as each tool call finishes, e.g. to print a live log. */
   onToolCall?: (entry: ToolCallLog) => void;
+  /** Shared with the caller so its own work (CV search setup) is on the same timeline. */
+  tracer?: Tracer;
 }): Promise<FindEvidenceResult> {
+  const tracer = options.tracer ?? createTracer();
   const { job, cvText, repos, github } = options;
   const requirements = requirementsList(job);
   const { provider, modelId, model } = getModel(options.modelOptions);
@@ -313,6 +324,7 @@ export async function findEvidence(options: {
   if (!requirements.length) {
     return {
       evidence: [],
+      trace: tracer.finish(),
       toolCalls: [],
       steps: 0,
       ms: 0,
@@ -341,6 +353,8 @@ export async function findEvidence(options: {
 
   // Phase 1: the agent researches with tools.
   const research = await generateText({
+    ...tracer.callbacks("research"),
+    telemetry: telemetry("research-evidence"),
     model,
     instructions: RESEARCH_INSTRUCTIONS,
     prompt: `${fence("job_details", `Job: ${job.title}${job.company ? ` at ${job.company}` : ""}\nStack: ${job.stack.join(", ") || "not stated"}`)}\n\n${fence("requirements", reqText)}\n\n${
@@ -386,6 +400,7 @@ export async function findEvidence(options: {
     model,
     requirements,
     notes: notesFrom(research.steps, research.text),
+    tracer,
   });
 
   return {
@@ -394,6 +409,7 @@ export async function findEvidence(options: {
       files,
       cvSections,
     }),
+    trace: tracer.finish(),
     toolCalls: [...log.values()].sort((a, b) => a.step - b.step),
     steps: research.steps.length,
     ms: Date.now() - started,

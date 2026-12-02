@@ -6,6 +6,7 @@ import type { Evidence } from "@/lib/agent/evidence";
 import type { AiChoice } from "@/lib/ai-choice";
 import type { JobExtraction } from "@/lib/job-extraction";
 import { getModel, MODEL_RETRIES } from "@/lib/model";
+import { telemetry } from "@/lib/telemetry";
 import {
   fence,
   stripContacts,
@@ -91,6 +92,7 @@ export function streamFitReport(options: {
   const { model } = getModel(options.aiChoice);
   const started = Date.now();
   return streamText({
+    telemetry: telemetry("fit-report"),
     model,
     instructions: REPORT_INSTRUCTIONS,
     prompt: buildReportPrompt(options),

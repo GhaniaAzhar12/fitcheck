@@ -148,6 +148,8 @@ model Analysis {
   evidence     Json?
   /// ToolCallLog[]: every tool call the agent made
   toolCalls    Json?
+  /// TraceSpan[]: timeline of every model and tool call (lib/agent/trace.ts)
+  trace        Json?
   /// Written fit report (Day 13)
   report       String?
   /// Tailored CV bullets + cover note (lib/saved-tailoring.ts)
@@ -156,6 +158,9 @@ model Analysis {
   interview    Json?
   /// 0–100, weighted from the evidence
   score        Int?
+  /// Random token for a public read-only link (/r/<token>); null = not shared.
+  shareToken   String?        @unique
+  sharedAt     DateTime?
   provider     String
   model        String
   inputTokens  Int            @default(0)

@@ -2,6 +2,7 @@ import { generateText } from "ai";
 import { connection } from "next/server";
 
 import { getModel } from "@/lib/model";
+import { telemetry } from "@/lib/telemetry";
 
 // Day 4 check: GET /api/test-model → one line from the configured model.
 // Dev only, so nobody can spend your free quota on the live site.
@@ -18,6 +19,7 @@ export async function GET() {
 
   try {
     const { text, usage } = await generateText({
+      telemetry: telemetry("test-model"),
       model,
       prompt: "In one short sentence, say hello to a software engineer.",
       // Fail with an error instead of hanging. Free-tier Gemini can take

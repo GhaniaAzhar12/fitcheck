@@ -14,6 +14,7 @@ import { GitHubError, listPublicRepos } from "@/lib/github";
 import { getModel } from "@/lib/model";
 import { MAX_REPOS, MIN_REPOS, minReposFor } from "@/lib/onboarding";
 import { getSession } from "@/lib/session";
+import { telemetry } from "@/lib/telemetry";
 import { recordUsage } from "@/lib/usage";
 
 export type UploadCvState = { error?: string; saved?: boolean };
@@ -79,6 +80,7 @@ export async function checkApiKey(
   const { provider, model, modelId } = getModel(choice);
   try {
     const { usage } = await generateText({
+      telemetry: telemetry("check-api-key"),
       model,
       prompt: "Reply with the word OK.",
       maxOutputTokens: 5,

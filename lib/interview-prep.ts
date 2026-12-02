@@ -9,6 +9,7 @@ import type { JobExtraction } from "@/lib/job-extraction";
 import { getModel, MODEL_RETRIES } from "@/lib/model";
 import type { SavedInterview } from "@/lib/saved-tailoring";
 import { unverifiedNumbers, verifiedSource } from "@/lib/tailor-check";
+import { telemetry } from "@/lib/telemetry";
 import { UNTRUSTED_RULE } from "@/lib/untrusted";
 
 const TIMEOUT_MS = 120_000;
@@ -104,6 +105,7 @@ export async function generateInterviewPrep({
   const notes = evidenceNotes(evidence);
 
   const { output, usage } = await generateText({
+    telemetry: telemetry("interview-prep"),
     model,
     instructions: INSTRUCTIONS,
     prompt: [

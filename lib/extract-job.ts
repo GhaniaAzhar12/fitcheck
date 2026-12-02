@@ -4,6 +4,7 @@ import { generateText, Output } from "ai";
 
 import { JobExtraction } from "@/lib/job-extraction";
 import { getModel, MODEL_RETRIES } from "@/lib/model";
+import { telemetry } from "@/lib/telemetry";
 import {
   fence,
   looksLikeInstruction,
@@ -96,6 +97,7 @@ export async function extractJob(
   const started = Date.now();
 
   const { output, usage } = await generateText({
+    telemetry: telemetry("extract-job"),
     model,
     instructions: INSTRUCTIONS,
     prompt: fence("job_post", text.slice(0, MAX_CHARS)),
