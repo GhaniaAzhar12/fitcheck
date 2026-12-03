@@ -26,6 +26,7 @@ model User {
   creditEntries CreditEntry[]
   cvChunks      CvChunk[]
   feedback      Feedback[]
+  analysisRuns  AnalysisRun[]
 
   @@map("user")
 }
@@ -127,6 +128,7 @@ model Job {
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
   analyses    Analysis[]
+  runs        AnalysisRun[]
   usageEvents UsageEvent[]
 
   @@index([userId, createdAt])
@@ -298,4 +300,45 @@ model Feedback {
 
   @@index([createdAt])
   @@map("feedback")
+}
+
+enum RunStatus {
+  QUEUED
+  RUNNING
+  DONE
+  FAILED
+}
+
+/// The queue for fit analyses: started from the page, run in the background
+/// (so closing the tab doesn't stop it), retried on temporary AI errors, and
+/// picked up again if a server stops mid-run. Never stores an API key.
+model AnalysisRun {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  jobId       String
+  job         Job       @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  status      RunStatus @default(QUEUED)
+  attempts    Int       @default(0)
+  /// The model chosen, without any key: "google", "gemini-…"
+  provider    String
+  modelId     String
+  /// The person's own key paid for it; the key itself is never stored.
+  ownKey      Boolean   @default(false)
+  /// What the agent is doing now (lib/analysis-queue.ts RunProgress).
+  progress    Json?
+  error       String?
+  /// The finished analysis.
+  analysisId  String?
+  /// Who holds the run until when: a server that stops lets it expire.
+  lockedUntil DateTime?
+  /// Don't start (or retry) before this time.
+  runAfter    DateTime  @default(now())
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  finishedAt  DateTime?
+
+  @@index([jobId, createdAt])
+  @@index([status, runAfter])
+  @@map("analysis_run")
 }

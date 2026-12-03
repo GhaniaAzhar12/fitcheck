@@ -36,8 +36,16 @@ function toolDetail(input: unknown): string | undefined {
 
 export type Tracer = ReturnType<typeof createTracer>;
 
-export function createTracer(startedAt = Date.now()) {
+export function createTracer(
+  startedAt = Date.now(),
+  /** Called as each span ends, e.g. to show live progress. */
+  onSpan?: (span: TraceSpan, all: TraceSpan[]) => void,
+) {
   const spans: TraceSpan[] = [];
+  const record = (span: TraceSpan) => {
+    spans.push(span);
+    onSpan?.(span, spans);
+  };
   const now = () => Date.now() - startedAt;
 
   /** Times something that isn't an AI SDK call, like preparing CV search. */
@@ -45,7 +53,7 @@ export function createTracer(startedAt = Date.now()) {
     const start = now();
     try {
       const result = await fn();
-      spans.push({
+      record({
         kind: "prep",
         name,
         step: null,
@@ -55,7 +63,7 @@ export function createTracer(startedAt = Date.now()) {
       });
       return result;
     } catch (error) {
-      spans.push({
+      record({
         kind: "prep",
         name,
         step: null,
@@ -89,7 +97,7 @@ export function createTracer(startedAt = Date.now()) {
         performance?: { responseTimeMs?: number };
       }) {
         const start = modelStarts.get(event.callId) ?? now();
-        spans.push({
+        record({
           kind: "model",
           name: label === "judge" ? "Judge" : `Research step ${step ?? "?"}`,
           step: label === "judge" ? null : step,
@@ -116,7 +124,7 @@ export function createTracer(startedAt = Date.now()) {
         const start =
           toolStarts.get(toolCall.toolCallId) ?? now() - toolExecutionMs;
         const output = toolOutput.output as Record<string, unknown> | undefined;
-        spans.push({
+        record({
           kind: "tool",
           name: toolCall.toolName,
           step,

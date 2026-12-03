@@ -29,8 +29,9 @@ import { TailorPanel } from "./tailor-panel";
 
 export const metadata: Metadata = { title: "Job · Fitcheck" };
 
-// The analyzeJob server action runs on this page: the agent's research
-// (up to 120 s) plus the judge (up to 90 s) on a slow free-tier model.
+// startAnalysis keeps running after it responds (after()): the agent's
+// research (up to 120 s) plus the judge (up to 90 s) on a slow free-tier
+// model, so the page allows 300 s.
 export const maxDuration = 300;
 
 export default function JobPage({

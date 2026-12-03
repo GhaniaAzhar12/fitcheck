@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/card";
 import type { Evidence, ToolCallLog } from "@/lib/agent/evidence";
 import { readTrace } from "@/lib/agent/trace";
+import { activeRunFor } from "@/lib/analysis-queue";
 import { db } from "@/lib/db";
 
 import { AgentTrace } from "./agent-trace";
@@ -23,12 +24,13 @@ export async function AnalysisSection({
   /** Just added: start the first analysis without a click. */
   autoStart?: boolean;
 }) {
-  const [latest, runs] = await Promise.all([
+  const [latest, runs, active] = await Promise.all([
     db.analysis.findFirst({
       where: { jobId },
       orderBy: { createdAt: "desc" },
     }),
     db.analysis.count({ where: { jobId } }),
+    activeRunFor(jobId),
   ]);
 
   const done = latest?.status === "DONE" ? latest : null;
@@ -129,7 +131,8 @@ export async function AnalysisSection({
           jobId={jobId}
           rerun={Boolean(done)}
           // Only for a job with no runs yet, so it never repeats work.
-          autoStart={autoStart && !latest}
+          autoStart={autoStart && !latest && !active}
+          activeRunId={active?.id ?? null}
         />
       </CardContent>
     </Card>

@@ -57,6 +57,8 @@ export async function freeAnalysesToday(userId: string): Promise<number> {
     where: {
       userId,
       kind: "ANALYSIS",
+      // Failed or retried runs don't use up the daily allowance.
+      ok: true,
       ownKey: false,
       credit: false,
       provider: { not: "ollama" },

@@ -3,9 +3,13 @@ import "server-only";
 import { findEvidence } from "@/lib/agent/find-evidence";
 import { octokitRepoApi, type RepoApi } from "@/lib/agent/repo-files";
 import { fitScore } from "@/lib/agent/score";
-import { createTracer } from "@/lib/agent/trace";
+import { createTracer, type TraceSpan } from "@/lib/agent/trace";
 import type { AiChoice } from "@/lib/ai-choice";
-import { aiErrorMessage, errorSummary } from "@/lib/ai-errors";
+import {
+  aiErrorMessage,
+  errorSummary,
+  isTransientAiError,
+} from "@/lib/ai-errors";
 import { refundCredit, spendCredit } from "@/lib/credits";
 import { cvSearcherFor } from "@/lib/cv-searcher";
 import { db } from "@/lib/db";
@@ -22,7 +26,14 @@ import {
 } from "@/lib/usage";
 
 /** A message that is safe to show the user as-is. */
-export class AnalysisError extends Error {}
+export class AnalysisError extends Error {
+  /** A temporary AI failure (rate limit, overload, timeout): worth retrying. */
+  readonly retryable: boolean;
+  constructor(message: string, options: { retryable?: boolean } = {}) {
+    super(message);
+    this.retryable = options.retryable ?? false;
+  }
+}
 
 /** Used when there are no repos: the repo tools aren't offered, so never called. */
 const NO_REPOS: RepoApi = {
@@ -39,12 +50,15 @@ export async function runAnalysis({
   jobId,
   aiChoice,
   github: githubOverride,
+  onProgress,
 }: {
   userId: string;
   jobId: string;
   aiChoice?: AiChoice;
   /** Defaults to the user's GitHub login; scripts pass their own client. */
   github?: RepoApi;
+  /** Called as each model or tool call ends, for live progress. */
+  onProgress?: (span: TraceSpan, all: TraceSpan[]) => void;
 }): Promise<{ analysisId: string; score: number | null }> {
   const job = await db.job.findFirst({
     where: { id: jobId, userId },
@@ -85,7 +99,7 @@ export async function runAnalysis({
 
   const { provider, modelId } = getModel(aiChoice);
   const started = Date.now();
-  const tracer = createTracer(started);
+  const tracer = createTracer(started, onProgress);
   const cvSearch = await tracer.time("Prepare CV search", () =>
     cvSearcherFor({
       userId,
@@ -177,7 +191,9 @@ export async function runAnalysis({
       ok: false,
       ms: Date.now() - started,
     });
-    throw new AnalysisError(message);
+    throw new AnalysisError(message, {
+      retryable: !(error instanceof GitHubError) && isTransientAiError(error),
+    });
   } finally {
     await cvSearch.finish();
   }

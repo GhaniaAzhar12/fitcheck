@@ -44,3 +44,27 @@ export function errorSummary(error: unknown) {
     message: error instanceof Error ? error.message.slice(0, 300) : undefined,
   };
 }
+
+/**
+ * True for AI failures that are worth trying again in a little while: rate
+ * limits, overloaded or failing servers, timeouts and unreadable answers.
+ * A rejected key or a bad request isn't: retrying won't help.
+ */
+export function isTransientAiError(error: unknown): boolean {
+  if (RetryError.isInstance(error)) return isTransientAiError(error.lastError);
+  if (
+    error instanceof Error &&
+    (error.name === "TimeoutError" || error.name === "AbortError")
+  ) {
+    return true;
+  }
+  if (APICallError.isInstance(error)) {
+    const status = error.statusCode;
+    return (
+      status === 408 ||
+      status === 429 ||
+      (status !== undefined && status >= 500)
+    );
+  }
+  return NoObjectGeneratedError.isInstance(error);
+}
