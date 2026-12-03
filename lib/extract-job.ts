@@ -2,6 +2,7 @@ import "server-only";
 
 import { generateText, Output } from "ai";
 
+import { ELIGIBILITY } from "@/lib/eligibility";
 import { JobExtraction } from "@/lib/job-extraction";
 import { getModel, MODEL_RETRIES } from "@/lib/model";
 import { telemetry } from "@/lib/telemetry";
@@ -57,8 +58,6 @@ const NOT_A_REQUIREMENT = [
  * a time zone ("authorised to work in the US and live in a US time zone").
  * Found by the Day 23 eval: the time-zone rule was dropping these.
  */
-const ELIGIBILITY =
-  /right to work|work(ing)? authori[sz]|authori[sz]ed to work|eligib\w* to work|\bvisa\b|sponsor|citizen|permit to work|work permit/i;
 
 export function isRealRequirement(item: string): boolean {
   // Text aimed at AI tools is never a requirement, eligibility words or not.

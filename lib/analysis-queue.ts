@@ -237,3 +237,21 @@ export async function processRun(
     }
   }
 }
+
+/**
+ * Works through several runs one after another (a batch ranking). One at a
+ * time keeps a free-tier key under its per-minute limit; runs that don't
+ * fit in this invocation stay queued for the next status check.
+ */
+export async function processRunsInOrder(
+  runIds: string[],
+  aiChoice: AiChoice,
+  budgetMs = BUDGET_MS,
+): Promise<void> {
+  const deadline = Date.now() + budgetMs;
+  for (const runId of runIds) {
+    const left = deadline - Date.now();
+    if (left < MIN_RUN_MS) return;
+    await processRun(runId, aiChoice, { budgetMs: left });
+  }
+}

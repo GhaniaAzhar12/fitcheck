@@ -25,9 +25,14 @@ export default function DashboardPage() {
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 py-12">
       <div className="flex items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
-        <Link href="/jobs/new" className={buttonVariants()}>
-          + New job
-        </Link>
+        <div className="flex gap-2">
+          <Link href="/rank" className={buttonVariants({ variant: "outline" })}>
+            Rank jobs
+          </Link>
+          <Link href="/jobs/new" className={buttonVariants()}>
+            + New job
+          </Link>
+        </div>
       </div>
       <Suspense fallback={<UserCardSkeleton />}>
         <UserCard />
