@@ -158,6 +158,10 @@ model Analysis {
   tailored     Json?
   /// Interview questions and answers (lib/saved-tailoring.ts)
   interview    Json?
+  /// A plan to close each gap (lib/gap-plan.ts)
+  gapPlan      Json?
+  /// Recruiter, referral and follow-up drafts (lib/outreach.ts)
+  outreach     Json?
   /// 0–100, weighted from the evidence
   score        Int?
   /// Random token for a public read-only link (/r/<token>); null = not shared.
@@ -185,6 +189,8 @@ enum UsageKind {
   KEY_CHECK
   /// Turning CV chunks or search queries into vectors (lib/cv-embeddings.ts)
   EMBED
+  GAP_PLAN
+  OUTREACH
 }
 
 /// One AI model call: what it cost in tokens and time. Powers the cost

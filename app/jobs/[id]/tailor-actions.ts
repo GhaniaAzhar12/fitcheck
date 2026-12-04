@@ -5,12 +5,24 @@ import { aiChoiceFrom } from "@/lib/ai-choice";
 import { aiErrorMessage, errorSummary } from "@/lib/ai-errors";
 import { cvFingerprint } from "@/lib/cv-text";
 import { db } from "@/lib/db";
+import type { SavedGapPlan } from "@/lib/gap-plan";
+import { generateGapPlan } from "@/lib/gap-plan-model";
 import type { Prisma } from "@/lib/generated/prisma/client";
 import {
   generateInterviewPrep,
   type InterviewPrep,
 } from "@/lib/interview-prep";
 import { JobExtraction } from "@/lib/job-extraction";
+import {
+  CHANNELS,
+  type Channel,
+  cleanName,
+  OUTREACH_KINDS,
+  type OutreachKind,
+  readOutreach,
+  type SavedOutreach,
+} from "@/lib/outreach";
+import { generateOutreach } from "@/lib/outreach-model";
 import {
   readTailored,
   withEditedCoverNote,
@@ -226,6 +238,142 @@ export async function prepareInterview(
       error:
         aiErrorMessage(error) ??
         "Couldn't write the interview prep. Try again.",
+    };
+  }
+}
+
+/** The signed-in user's finished analysis, its job and their CV. */
+async function loadForWriting(analysisId: string) {
+  const session = await getSession();
+  if (!session) return { error: "Your session ended. Sign in again." } as const;
+  // Only analyses of the signed-in user's own jobs.
+  const analysis = await db.analysis.findFirst({
+    where: { id: analysisId, status: "DONE", job: { userId: session.user.id } },
+    select: {
+      evidence: true,
+      jobId: true,
+      outreach: true,
+      job: { select: { extracted: true } },
+    },
+  });
+  if (!analysis) return { error: "Run the fit analysis first." } as const;
+  const job = JobExtraction.safeParse(analysis.job.extracted);
+  if (!job.success)
+    return { error: "This job's requirements couldn't be read." } as const;
+  const profile = await db.profile.findUnique({
+    where: { userId: session.user.id },
+    select: { cvText: true },
+  });
+  if (!profile?.cvText)
+    return { error: "Upload your CV in Set up first." } as const;
+  return {
+    userId: session.user.id,
+    jobId: analysis.jobId,
+    job: job.data,
+    evidence: (analysis.evidence ?? []) as Evidence[],
+    savedOutreach: analysis.outreach,
+    cvText: profile.cvText,
+  };
+}
+
+export type GapPlanState = { error?: string; result?: SavedGapPlan };
+
+export async function prepareGapPlan(
+  _prev: GapPlanState,
+  formData: FormData,
+): Promise<GapPlanState> {
+  const analysisId = String(formData.get("analysisId") ?? "");
+  const loaded = await loadForWriting(analysisId);
+  if ("error" in loaded) return { error: loaded.error };
+
+  try {
+    const aiChoice = aiChoiceFrom(formData);
+    const result = await generateGapPlan({ ...loaded, aiChoice });
+    // Saved so later visits show it without another model call.
+    await db.analysis.update({
+      where: { id: analysisId },
+      data: { gapPlan: result as unknown as Prisma.InputJsonValue },
+    });
+    // Nothing to plan means no model call, so nothing to count.
+    if (result.gaps.length)
+      await recordUsage({
+        userId: loaded.userId,
+        jobId: loaded.jobId,
+        kind: "GAP_PLAN",
+        provider: result.provider,
+        model: result.modelId,
+        aiChoice,
+        inputTokens: result.inputTokens ?? 0,
+        outputTokens: result.outputTokens ?? 0,
+        ms: result.ms,
+      });
+    return { result };
+  } catch (error) {
+    console.error("[gap-plan]", errorSummary(error));
+    return {
+      error: aiErrorMessage(error) ?? "Couldn't write the gap plan. Try again.",
+    };
+  }
+}
+
+export type OutreachState = {
+  error?: string;
+  drafts?: SavedOutreach["drafts"];
+  /** The kind just written, so the panel shows it. */
+  kind?: OutreachKind;
+};
+
+const asKind = (v: unknown): OutreachKind =>
+  OUTREACH_KINDS.find((k) => k === v) ?? "recruiter";
+const asChannel = (v: unknown): Channel =>
+  CHANNELS.find((c) => c === v) ?? "linkedin-message";
+
+export async function draftOutreach(
+  _prev: OutreachState,
+  formData: FormData,
+): Promise<OutreachState> {
+  const analysisId = String(formData.get("analysisId") ?? "");
+  const kind = asKind(formData.get("kind"));
+  const channel = asChannel(formData.get("channel"));
+  const recipientName = cleanName(String(formData.get("recipientName") ?? ""));
+  const loaded = await loadForWriting(analysisId);
+  if ("error" in loaded) return { error: loaded.error, kind };
+
+  try {
+    const aiChoice = aiChoiceFrom(formData);
+    const { inputTokens, outputTokens, ...draft } = await generateOutreach({
+      ...loaded,
+      kind,
+      channel,
+      recipientName,
+      aiChoice,
+    });
+    // One saved draft per kind; writing another replaces it.
+    const drafts = {
+      ...(readOutreach(loaded.savedOutreach)?.drafts ?? {}),
+      [kind]: draft,
+    };
+    await db.analysis.update({
+      where: { id: analysisId },
+      data: { outreach: { drafts } as unknown as Prisma.InputJsonValue },
+    });
+    await recordUsage({
+      userId: loaded.userId,
+      jobId: loaded.jobId,
+      kind: "OUTREACH",
+      provider: draft.provider,
+      model: draft.modelId,
+      aiChoice,
+      inputTokens,
+      outputTokens,
+      ms: draft.ms,
+    });
+    return { drafts, kind };
+  } catch (error) {
+    console.error("[outreach]", errorSummary(error));
+    return {
+      error: aiErrorMessage(error) ?? "Couldn't write the message. Try again.",
+      kind,
     };
   }
 }

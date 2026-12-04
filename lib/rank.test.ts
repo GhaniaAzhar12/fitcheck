@@ -42,6 +42,15 @@ describe("fitCall", () => {
     expect(fitCall(null, []).verdict).toBe("skip");
   });
 
+  test("application steps from older extractions aren't must-have gaps", () => {
+    const call = fitCall(50, [
+      ev("Include pineapple in email", "gap"),
+      ev("Complete take-home assignment", "gap"),
+      ev("AWS", "gap"),
+    ]);
+    expect(call.mustGaps).toEqual(["AWS"]);
+  });
+
   test("a missing right to work is a blocker whatever the score", () => {
     const call = fitCall(90, [
       ev("React", "met"),

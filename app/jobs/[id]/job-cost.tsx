@@ -23,6 +23,8 @@ const KIND_LABEL = {
   REPORT: "Fit report",
   TAILOR: "Tailored text",
   INTERVIEW: "Interview prep",
+  GAP_PLAN: "Gap plan",
+  OUTREACH: "Outreach draft",
   KEY_CHECK: "Key check",
   EMBED: "CV search vectors",
 } as const;

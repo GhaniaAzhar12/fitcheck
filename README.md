@@ -22,7 +22,9 @@ Fitcheck does it the way a careful recruiter would:
 4. **Helps you apply honestly.** Tailored CV bullets, a cover letter and interview answers built only from what's real. **Any number it can't find in your CV is flagged** before you use it, including numbers you type in yourself.
 5. **Ranks several jobs at once.** Pick up to 10 saved jobs or paste links, and Fitcheck orders them Apply, Apply with a plan, Skip, with one reason each ("Hard blocker: right to work in the UK", "2 must-have gaps: AWS, logging"). Jobs already analysed are ranked instantly and free; new ones are analysed one at a time in the background, and the page says up front how many analyses it needs.
 6. **Lets you share a report.** One click makes a private link to a fit report, with a preview card for LinkedIn or X showing the score and verdict. The page shows the job, score, report and evidence; never your name, email or CV, and not the pitch written in your voice. Stop sharing any time and the old link stops working.
-7. **Gives you files you can send.** Edit your CV and cover letter for each job, compare the edit with your original, and download both as PDF or Word. **Upload your CV in Word and the download is your own file**, same fonts, colours and layout, with only your edits changed.
+7. **Plans how to close each gap.** For every must-have it couldn't prove, one small project that would prove it (steps and an honest hours estimate), what to say about the gap in an interview today, and the CV line to add **only once you've done it**. A right-to-work gap gets no project, just the advice to ask early.
+8. **Drafts the message to send.** A note to a recruiter, a referral request to someone at the company, or a follow-up after applying, sized for a LinkedIn connection note (300 characters), a LinkedIn message or an email. Written from what you've proven, in your voice; you edit it, copy it and send it yourself.
+9. **Gives you files you can send.** Edit your CV and cover letter for each job, compare the edit with your original, and download both as PDF or Word. **Upload your CV in Word and the download is your own file**, same fonts, colours and layout, with only your edits changed.
 
 A tracker follows each application from Saved to Offer.
 
@@ -47,7 +49,7 @@ flowchart LR
     J --> F["finalizeEvidence<br/>downgrades claims the research<br/>didn't actually see"]
     F --> S["Fit score<br/>deterministic, not from the model"]
     S --> Rep["Streamed fit report<br/>verdict + gaps"]
-    Rep --> T["Tailored bullets, cover letter,<br/>CV per job + interview prep<br/>numbers checked against the CV"]
+    Rep --> T["Tailored bullets, cover letter,<br/>CV per job, interview prep,<br/>gap plans + outreach<br/>numbers checked against the CV"]
     T --> D["PDF / Word downloads<br/>Word CV edited in place,<br/>PDF CV's style matched"]
 
     S --> DB[(Postgres<br/>jobs, analyses, usage, credits)]
@@ -67,6 +69,7 @@ flowchart LR
 - **Every analysis is traced.** Each run stores a timeline of its model calls (tokens, finish reason) and tool calls (query or file, time, success), built from the AI SDK's lifecycle callbacks and drawn as a waterfall on the job page, so a slow or wrong verdict can be traced to the step that caused it. Tool time counts parallel calls once. The same calls can also go to any OpenTelemetry backend (Langfuse, Honeycomb, Grafana) through `@ai-sdk/otel`: off unless `OTEL_EXPORTER_OTLP_ENDPOINT` is set, and every call has `recordInputs` and `recordOutputs` off, so CVs and job posts never leave the server; a test against a local collector found neither the prompt, the answer nor the API key in the export.
 - **Share links are capabilities.** A shared report is found only by a random 144-bit token (`/r/<token>`), never by an id that can be guessed or listed. Revoking deletes the token, so the address dies for good; sharing again makes a new one. Shared pages are `noindex`, page views store `/r/[token]` rather than the token, and the preview image is drawn per report with `next/og`.
 - **Works without GitHub.** Not everyone job hunting writes code, so repos are optional. People can pick "use my CV only" in Set up (or sign in with Google when it's configured, and connect GitHub later). A CV-only analysis offers the agent only `search_cv`: the repo tools aren't even in its toolset, so it never asks for a GitHub token, and it's quicker because no code is read. Signing in with Google and GitHub using the same verified email reaches one account.
+- **Gap plans and messages are checked in code.** The model plans only the gaps the analysis found, matched by id rather than by name (models reword requirements), and a right-to-work gap never gets a project. A message that runs past its channel's limit loses sentences from the middle, so the greeting and the ask both stay; a greeting with a name nobody typed becomes "Hi,". Old analyses that saved an application step ("include the word pineapple in your email") as a requirement are filtered out, so it never becomes a gap, a ranking reason or a line in a message.
 - **Job posts are untrusted.** They're written by strangers, so they're fenced as data, cleaned in code and tested with an injection eval in CI (see [Evals](#evals)).
 - **Bounded agent.** It has at most 8 steps and 12 GitHub calls per analysis, so a run costs and takes a predictable amount.
 - **Respect the sites.** Fitcheck reads job links politely. Sites that block automated readers (LinkedIn, Indeed, Glassdoor) get a "paste the text" message or the bookmarklet, never a workaround.
@@ -82,7 +85,7 @@ flowchart LR
 | Data | Postgres on Neon with pgvector, Prisma 7 |
 | Auth | Better Auth: GitHub OAuth (also reads your chosen repos), optional Google, with accounts linked by verified email |
 | Payments | Stripe Checkout + signed webhooks, **test mode only** |
-| Quality | Bun test (185 unit tests), Playwright (5 end-to-end tests), Biome, three eval suites |
+| Quality | Bun test (295 unit tests), Playwright (5 end-to-end tests), Biome, three eval suites |
 | Hosting | Vercel |
 
 ## Evals
@@ -173,7 +176,7 @@ Pay with the test card `4242 4242 4242 4242`, any future date and any CVC.
 ## Tests
 
 ```bash
-bun run test        # 284 unit tests: extraction rules, agent tools, search, scoring, pricing, payments, CV and letter files, injection guards, keyword check
+bun run test        # 295 unit tests: extraction rules, agent tools, search, scoring, ranking, pricing, payments, CV and letter files, injection guards, keyword check, gap plans, outreach limits
 bun run check:vector # pgvector SQL against a throwaway user (no AI calls)
 bun run e2e         # 5 Playwright tests against the running app
 bun run lint        # Biome

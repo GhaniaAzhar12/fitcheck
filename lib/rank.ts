@@ -1,6 +1,7 @@
 import type { Evidence } from "@/lib/agent/evidence";
 import { ELIGIBILITY } from "@/lib/eligibility";
 import type { Verdict } from "@/lib/report-blocks";
+import { realEvidence } from "@/lib/requirements";
 
 // Ranks several jobs for one person: which to apply to first. Pure code, the
 // same rules the written report follows (lib/fit-report.ts), so it's instant,
@@ -16,7 +17,7 @@ export type FitCall = {
 
 /** The report's verdict rules, applied to a score and its evidence. */
 export function fitCall(score: number | null, evidence: Evidence[]): FitCall {
-  const mustGaps = evidence
+  const mustGaps = realEvidence(evidence)
     .filter((e) => e.kind === "mustHave" && e.status === "gap")
     .map((e) => e.requirement);
   const blocker = mustGaps.find((r) => ELIGIBILITY.test(r)) ?? null;

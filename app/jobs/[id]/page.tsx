@@ -13,18 +13,23 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import type { Evidence } from "@/lib/agent/evidence";
 import { tidyCv } from "@/lib/cv-text";
 import { db } from "@/lib/db";
+import { gapsToPlan, readGapPlan } from "@/lib/gap-plan";
 import { JobExtraction } from "@/lib/job-extraction";
+import { readOutreach } from "@/lib/outreach";
 import { readInterview, readTailored } from "@/lib/saved-tailoring";
 import { requireSession } from "@/lib/session";
 import { injectionSignals } from "@/lib/untrusted";
 
 import { AnalysisSection } from "./analysis-section";
+import { GapPlanPanel } from "./gap-plan-panel";
 import { InterviewPanel } from "./interview-panel";
 import { JobCost } from "./job-cost";
 import { JobTabs } from "./job-tabs";
 import { KeywordCheckCard } from "./keyword-check";
+import { OutreachPanel } from "./outreach-panel";
 import { TailorPanel } from "./tailor-panel";
 
 export const metadata: Metadata = { title: "Job · Fitcheck" };
@@ -163,6 +168,9 @@ async function JobDetails({
             <Suspense fallback={null}>
               <KeywordCheckCard jobId={job.id} userId={user.id} job={data} />
             </Suspense>
+            <Suspense fallback={null}>
+              <GapPlanCard jobId={job.id} />
+            </Suspense>
 
             <RequirementList title="Must have" items={data.mustHave} />
             <RequirementList title="Nice to have" items={data.niceToHave} />
@@ -223,7 +231,7 @@ async function TailorSection({
     db.analysis.findFirst({
       where: { jobId, status: "DONE" },
       orderBy: { createdAt: "desc" },
-      select: { id: true, tailored: true, interview: true },
+      select: { id: true, tailored: true, interview: true, outreach: true },
     }),
     db.profile.findUnique({
       where: { userId },
@@ -247,6 +255,7 @@ async function TailorSection({
   // Saved results: shown as-is, no model call on reload.
   const savedTailored = readTailored(analysis?.tailored);
   const savedInterview = readInterview(analysis?.interview);
+  const savedOutreach = readOutreach(analysis?.outreach);
 
   const needsAnalysis = (
     <p className="text-sm text-muted-foreground">
@@ -294,7 +303,52 @@ async function TailorSection({
           )}
         </CardContent>
       </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Reach out</CardTitle>
+          <CardDescription>
+            A short message to a recruiter, someone who could refer you, or a
+            follow-up after applying. Sized for LinkedIn or email.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {analysis ? (
+            <OutreachPanel analysisId={analysis.id} saved={savedOutreach} />
+          ) : (
+            needsAnalysis
+          )}
+        </CardContent>
+      </Card>
     </>
+  );
+}
+
+/** Shown once an analysis has found gaps: how to close each one. */
+async function GapPlanCard({ jobId }: { jobId: string }) {
+  const analysis = await db.analysis.findFirst({
+    where: { jobId, status: "DONE" },
+    orderBy: { createdAt: "desc" },
+    select: { id: true, gapPlan: true, evidence: true },
+  });
+  if (!analysis) return null;
+  const evidence = (analysis.evidence ?? []) as Evidence[];
+  const saved = readGapPlan(analysis.gapPlan);
+  if (!saved && !gapsToPlan(evidence).length) return null;
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Close the gaps</CardTitle>
+        <CardDescription>
+          For each gap: one small project that would prove it, what to say about
+          it today, and the CV line to add once it's done.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <GapPlanPanel analysisId={analysis.id} saved={saved} />
+      </CardContent>
+    </Card>
   );
 }
 
