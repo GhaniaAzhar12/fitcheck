@@ -4,7 +4,6 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
-import { cn } from "@/lib/utils";
 
 type Provider = "google" | "github";
 
@@ -54,7 +53,8 @@ export function SignInButton({
             variant={i === 0 ? "default" : "outline"}
             onClick={() => signIn(provider)}
             disabled={pending !== null}
-            className={cn(i === 0 && className)}
+            // Same size for every provider; only the colour marks the first.
+            className={className}
           >
             {pending === provider
               ? `Opening ${LABEL[provider]}…`
