@@ -27,7 +27,7 @@ export function NewJobForm() {
   const [aiFields, setAiFields] = useState<Record<string, string>>({});
   useEffect(() => setAiFields(aiFormFields(loadAiSettings())), []);
 
-  // A job sent by the "Send to Fitcheck" bookmarklet (via /jobs/import).
+  // A job sent by the bookmarklet or extension (via /jobs/import).
   const [imported, setImported] = useState<ImportedJob | null>(null);
   const importTaken = useRef(false);
   useEffect(() => {
@@ -59,9 +59,13 @@ export function NewJobForm() {
       {Object.entries(aiFields).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}
-      {/* For analytics: did this job come from the bookmarklet? */}
+      {/* For analytics: did this job come from the bookmarklet or extension? */}
       {imported ? (
-        <input type="hidden" name="source" value="bookmarklet" />
+        <input
+          type="hidden"
+          name="source"
+          value={imported.from ?? "bookmarklet"}
+        />
       ) : null}
       <div className="flex flex-col gap-2">
         <label htmlFor="url" className="text-sm font-medium">

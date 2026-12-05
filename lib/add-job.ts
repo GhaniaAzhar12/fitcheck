@@ -30,7 +30,7 @@ export async function addJob({
   url: string;
   text: string;
   aiChoice: AiChoice;
-  source: "paste" | "link" | "bookmarklet" | "batch";
+  source: "paste" | "link" | "bookmarklet" | "extension" | "batch";
 }): Promise<{ jobId: string; existing: boolean }> {
   // Already saved? Use it instead of making a duplicate (and spending tokens).
   const existingId = await findExistingJob(userId, url, text);

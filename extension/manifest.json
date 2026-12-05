@@ -1,0 +1,32 @@
+{
+  "manifest_version": 3,
+  "name": "Fitcheck: send job posts",
+  "short_name": "Fitcheck",
+  "version": "0.1.0",
+  "description": "Send the job post you're reading to Fitcheck, to check it against your CV and code.",
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Send this job to Fitcheck",
+    "default_icon": {
+      "16": "icons/16.png",
+      "32": "icons/32.png"
+    }
+  },
+  "permissions": ["activeTab", "scripting", "contextMenus"],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": { "default": "Alt+Shift+F" },
+      "description": "Send this job to Fitcheck"
+    }
+  }
+}

@@ -48,3 +48,7 @@ next-env.d.ts
 /e2e/.auth/
 /test-results/
 /playwright-report/
+
+# browser extension builds
+/extension/dist*
+/extension/*.zip

@@ -24,7 +24,8 @@ Fitcheck does it the way a careful recruiter would:
 6. **Lets you share a report.** One click makes a private link to a fit report, with a preview card for LinkedIn or X showing the score and verdict. The page shows the job, score, report and evidence; never your name, email or CV, and not the pitch written in your voice. Stop sharing any time and the old link stops working.
 7. **Plans how to close each gap.** For every must-have it couldn't prove, one small project that would prove it (steps and an honest hours estimate), what to say about the gap in an interview today, and the CV line to add **only once you've done it**. A right-to-work gap gets no project, just the advice to ask early.
 8. **Drafts the message to send.** A note to a recruiter, a referral request to someone at the company, or a follow-up after applying, sized for a LinkedIn connection note (300 characters), a LinkedIn message or an email. Written from what you've proven, in your voice; you edit it, copy it and send it yourself.
-9. **Gives you files you can send.** Edit your CV and cover letter for each job, compare the edit with your original, and download both as PDF or Word. **Upload your CV in Word and the download is your own file**, same fonts, colours and layout, with only your edits changed.
+9. **Sends a job from any site.** The **browser extension** (or the bookmarklet) reads the job post you're looking at, including on LinkedIn and Indeed where Fitcheck can't fetch the link, shows what it found, and opens it in Fitcheck with the form filled in. Select text first to send just that, right-click a selection, or press <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd>.
+10. **Gives you files you can send.** Edit your CV and cover letter for each job, compare the edit with your original, and download both as PDF or Word. **Upload your CV in Word and the download is your own file**, same fonts, colours and layout, with only your edits changed.
 
 A tracker follows each application from Saved to Offer.
 
@@ -35,7 +36,7 @@ flowchart LR
     subgraph In["Getting the job in"]
         A1[Pasted text]
         A2[Job link<br/>SSRF-safe fetch + JSON-LD]
-        A3[Bookmarklet<br/>for LinkedIn etc.]
+        A3[Browser extension or bookmarklet<br/>for LinkedIn etc.]
     end
 
     In --> X["Extract<br/>structured output (Zod)<br/>must-haves, nice-to-haves, seniority, remote"]
@@ -72,6 +73,7 @@ flowchart LR
 - **Gap plans and messages are checked in code.** The model plans only the gaps the analysis found, matched by id rather than by name (models reword requirements), and a right-to-work gap never gets a project. A message that runs past its channel's limit loses sentences from the middle, so the greeting and the ask both stay; a greeting with a name nobody typed becomes "Hi,". Old analyses that saved an application step ("include the word pineapple in your email") as a requirement are filtered out, so it never becomes a gap, a ranking reason or a line in a message.
 - **Job posts are untrusted.** They're written by strangers, so they're fenced as data, cleaned in code and tested with an injection eval in CI (see [Evals](#evals)).
 - **Bounded agent.** It has at most 8 steps and 12 GitHub calls per analysis, so a run costs and takes a predictable amount.
+- **The extension asks for almost nothing.** Its only permissions are `activeTab`, `scripting` and `contextMenus`: no access to any site until you click it, no content scripts, no background reading of your tabs, and no Fitcheck login of its own. The job goes to Fitcheck in the URL `#fragment`, which browsers never send to a server, and the page you're signed in to takes it from there. The extension and the bookmarklet share one page reader (`lib/page-reader.ts`): a selection first, then known job sites' description blocks, then the biggest text block, so a "related jobs" sidebar isn't sent as the job. An end-to-end test loads the real extension into Chromium and checks the shipped manifest asks for no site access.
 - **Respect the sites.** Fitcheck reads job links politely. Sites that block automated readers (LinkedIn, Indeed, Glassdoor) get a "paste the text" message or the bookmarklet, never a workaround.
 
 ## Stack
@@ -85,7 +87,7 @@ flowchart LR
 | Data | Postgres on Neon with pgvector, Prisma 7 |
 | Auth | Better Auth: GitHub OAuth (also reads your chosen repos), optional Google, with accounts linked by verified email |
 | Payments | Stripe Checkout + signed webhooks, **test mode only** |
-| Quality | Bun test (295 unit tests), Playwright (5 end-to-end tests), Biome, three eval suites |
+| Quality | Bun test (297 unit tests), Playwright (10 end-to-end tests), Biome, three eval suites |
 | Hosting | Vercel |
 
 ## Evals
@@ -163,6 +165,16 @@ AI_PROVIDER="ollama"
 
 Nothing leaves your machine except the GitHub calls for your own repos. For speed and better tool calling, the free Gemini tier (`AI_PROVIDER="google"` plus a key from [AI Studio](https://aistudio.google.com/apikey)) is the default on the live site.
 
+### Browser extension
+
+```bash
+bun run ext:build          # for the live site, into extension/dist
+bun run ext:build --dev    # for http://localhost:3005
+bun run ext:build --zip    # also writes extension/fitcheck-extension.zip for the Chrome Web Store
+```
+
+In Chrome, open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and pick `extension/dist`.
+
 ### Payments (optional, test mode)
 
 Put a Stripe **test** key in `STRIPE_SECRET_KEY`, then forward webhooks and copy the `whsec_…` it prints into `STRIPE_WEBHOOK_SECRET`:
@@ -176,19 +188,19 @@ Pay with the test card `4242 4242 4242 4242`, any future date and any CVC.
 ## Tests
 
 ```bash
-bun run test        # 295 unit tests: extraction rules, agent tools, search, scoring, ranking, pricing, payments, CV and letter files, injection guards, keyword check, gap plans, outreach limits
+bun run test        # 297 unit tests: extraction rules, agent tools, search, scoring, ranking, pricing, payments, CV and letter files, injection guards, keyword check, gap plans, outreach limits, imports
 bun run check:vector # pgvector SQL against a throwaway user (no AI calls)
-bun run e2e         # 5 Playwright tests against the running app
+bun run e2e         # 10 Playwright tests against the running app, including the browser extension
 bun run lint        # Biome
 ```
 
-The end-to-end tests sign in as a **throwaway test user**, created before the run and deleted after it, using Better Auth's test utilities. They never touch a real account or GitHub login. They cover the home page, signed-out redirects and the GitHub sign-in hand-off, the dashboard, the bookmarklet import, and the test-mode credits page.
+The end-to-end tests sign in as a **throwaway test user**, created before the run and deleted after it, using Better Auth's test utilities. They never touch a real account or GitHub login. They cover the home page, signed-out redirects and the GitHub sign-in hand-off, the dashboard, the bookmarklet import, the test-mode credits page, and the browser extension: loaded for real into Chromium, reading a sample job page and opening it in Fitcheck filled in.
 
 ## What's next
 
 - **Meaning search with Ollama**, with its own similarity floor and eval run (its scores sit on a different scale from Gemini's).
 - **An exact PDF from a Word CV.** Today the Word download is exact and the PDF matches the style; converting the edited Word file itself needs a document converter on the server.
-- **A browser extension** to replace the bookmarklet, with one-click import on any job site.
+- **The extension on the Chrome Web Store and Firefox**, and showing your saved fit right on the job page.
 - **More eval cases**, especially non-English posts and very senior roles.
 - **Live payments** would need a business account; this project stays in test mode on purpose.
 

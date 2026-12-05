@@ -55,11 +55,13 @@ export async function createJob(
       text,
       aiChoice: aiChoiceFrom(formData),
       source:
-        formData.get("source") === "bookmarklet"
-          ? "bookmarklet"
-          : text
-            ? "paste"
-            : "link",
+        formData.get("source") === "extension"
+          ? "extension"
+          : formData.get("source") === "bookmarklet"
+            ? "bookmarklet"
+            : text
+              ? "paste"
+              : "link",
     });
     jobId = added.jobId;
   } catch (error) {

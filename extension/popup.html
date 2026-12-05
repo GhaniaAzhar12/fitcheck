@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Fitcheck</title>
+    <style>
+      :root {
+        --paper: #f6f7f9;
+        --card: #ffffff;
+        --ink: #16202a;
+        --muted: #556270;
+        --border: #dde3ea;
+        --highlight: #ffe45c;
+        --gap: #b8382a;
+        color-scheme: light dark;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --paper: #0f161d;
+          --card: #16202a;
+          --ink: #e6ebf0;
+          --muted: #9aa8b6;
+          --border: #2a3642;
+        }
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      body {
+        width: 340px;
+        padding: 16px;
+        font:
+          14px/1.45 system-ui,
+          -apple-system,
+          "Segoe UI",
+          sans-serif;
+        color: var(--ink);
+        background: var(--paper);
+      }
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 14px;
+      }
+      .word {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font-weight: 600;
+        font-size: 16px;
+        letter-spacing: -0.01em;
+      }
+      #site {
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 12px;
+      }
+      #job-title {
+        font-weight: 600;
+        overflow: hidden;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+      }
+      .muted {
+        color: var(--muted);
+        font-size: 12px;
+      }
+      #preview {
+        margin-top: 10px;
+        padding-top: 10px;
+        border-top: 1px solid var(--border);
+        color: var(--muted);
+        font-size: 12px;
+        white-space: pre-line;
+        overflow: hidden;
+        display: -webkit-box;
+        -webkit-line-clamp: 5;
+        -webkit-box-orient: vertical;
+      }
+      button {
+        width: 100%;
+        margin-top: 12px;
+        padding: 9px 12px;
+        border: 0;
+        border-radius: 8px;
+        font: inherit;
+        font-weight: 600;
+        color: #16202a;
+        background: var(--highlight);
+        cursor: pointer;
+      }
+      button:hover {
+        filter: brightness(0.96);
+      }
+      button:focus-visible {
+        outline: 2px solid var(--ink);
+        outline-offset: 2px;
+      }
+      p + p {
+        margin-top: 8px;
+      }
+      #error-text {
+        color: var(--ink);
+      }
+      kbd {
+        font: inherit;
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        padding: 0 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="word">
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+          <rect width="24" height="24" rx="5" fill="#ffe45c" />
+          <path
+            d="M6.6 12.4 L10.4 16.2 L17.4 8.4"
+            fill="none"
+            stroke="#16202a"
+            stroke-width="2.4"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+        Fitcheck
+      </div>
+      <span id="site"></span>
+    </header>
+
+    <main>
+      <p id="loading" class="muted" aria-live="polite">Reading this page…</p>
+
+      <div id="error" hidden>
+        <div class="card" role="alert"><p id="error-text"></p></div>
+      </div>
+
+      <div id="ready" hidden>
+        <div class="card">
+          <p id="job-title"></p>
+          <p id="job-host" class="muted"></p>
+          <p id="preview"></p>
+        </div>
+        <p id="found" class="muted" style="margin-top: 10px"></p>
+        <p id="hint" class="muted" hidden>
+          Not just the job? Select the description on the page, then open this
+          again.
+        </p>
+        <button id="send" type="button">Send to Fitcheck</button>
+        <p class="muted" style="margin-top: 10px">
+          Read only when you click. Nothing is sent until you press the button.
+          Shortcut: <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd>
+        </p>
+      </div>
+    </main>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

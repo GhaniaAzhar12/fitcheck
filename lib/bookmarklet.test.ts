@@ -5,6 +5,7 @@ import {
   MAX_IMPORT_CHARS,
   parseImportHash,
 } from "./bookmarklet";
+import { buildImportUrl } from "./page-reader";
 
 const text =
   "Senior React Developer at Acme. You'll build accessible UIs in React and TypeScript.";
@@ -67,6 +68,47 @@ describe("parseImportHash", () => {
           url: "https://x.com",
           title: "",
           text: "x".repeat(MAX_IMPORT_CHARS + 1),
+        }),
+      ),
+    ).toBeNull();
+  });
+});
+
+describe("buildImportUrl (the extension's link)", () => {
+  test("round-trips through the import page, marked as the extension", () => {
+    const link = buildImportUrl(
+      "https://fitcheck-psi-three.vercel.app",
+      { url: "https://jobs.example.com/1", title: "Frontend Engineer", text },
+      "extension",
+    );
+    const parsed = new URL(link);
+    expect(parsed.pathname).toBe("/jobs/import");
+    expect(parseImportHash(parsed.hash)).toEqual({
+      v: 1,
+      url: "https://jobs.example.com/1",
+      title: "Frontend Engineer",
+      text,
+      from: "extension",
+    });
+  });
+
+  test("cuts long posts to the import limit, and other senders are refused", () => {
+    const long = buildImportUrl(
+      "http://localhost:3005",
+      { url: "https://x.example/1", title: "T", text: "y".repeat(30_000) },
+      "extension",
+    );
+    expect(parseImportHash(new URL(long).hash)?.text).toHaveLength(
+      MAX_IMPORT_CHARS,
+    );
+    expect(
+      parseImportHash(
+        hashFor({
+          v: 1,
+          url: "https://x.example",
+          title: "",
+          text,
+          from: "evil",
         }),
       ),
     ).toBeNull();
