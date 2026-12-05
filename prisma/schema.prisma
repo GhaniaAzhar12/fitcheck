@@ -273,7 +273,7 @@ model ProductEvent {
   id        String   @id @default(cuid())
   /// e.g. "page_view", "download", "job_added" (lib/events.ts)
   name      String
-  /// Signed-in user, if any. Kept when the user is deleted, without the link.
+  /// Signed-in user, if any. Set to null when the user is deleted.
   userId    String?
   /// Random per browser tab session, so visits can be counted without cookies.
   visitId   String?

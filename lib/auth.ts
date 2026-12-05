@@ -58,6 +58,20 @@ export const auth = betterAuth({
       trustedProviders: ["google", "github"],
     },
   },
+  // "Delete my account" on the dashboard. Every table with personal data
+  // cascades from the user; product events stay for the counts, without
+  // the user's id. Needs a sign-in from the last day (Better Auth's freshAge).
+  user: {
+    deleteUser: {
+      enabled: true,
+      beforeDelete: async (user) => {
+        await db.productEvent.updateMany({
+          where: { userId: user.id },
+          data: { userId: null },
+        });
+      },
+    },
+  },
   // Must stay last: lets server actions set auth cookies.
   plugins: [nextCookies()],
 });

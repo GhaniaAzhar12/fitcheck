@@ -17,7 +17,7 @@ import {
   readJobPage,
   SITE_SELECTORS,
 } from "../lib/page-reader";
-import { AUTH_FILE } from "./constants";
+import { AUTH_FILE, SAVED_JOB } from "./constants";
 
 // The browser extension, loaded for real into Chromium. The test build
 // talks to the dev server and may read its pages, so the popup can be
@@ -107,6 +107,10 @@ test.describe("browser extension", () => {
     await context.route(JOB_URL, (route) =>
       route.fulfill({ contentType: "text/html", body: jobPage(DESCRIPTION) }),
     );
+    // Saved by the test user, with tracking added as a job board would.
+    await context.route(`${SAVED_JOB.url}?utm_source=feed`, (route) =>
+      route.fulfill({ contentType: "text/html", body: jobPage(DESCRIPTION) }),
+    );
     const worker =
       context.serviceWorkers()[0] ??
       (await context.waitForEvent("serviceworker"));
@@ -118,7 +122,22 @@ test.describe("browser extension", () => {
     rmSync(profile, { recursive: true, force: true });
   });
 
-  test("asks for no site access in the real build", () => {
+  /** The popup, pointed at the tab showing this page. */
+  async function popupFor(url: string) {
+    const page = await context.newPage();
+    await page.goto(url);
+    const popup = await context.newPage();
+    const popupUrl = `chrome-extension://${extensionId}/popup.html`;
+    await popup.goto(popupUrl);
+    const tabId = await popup.evaluate(
+      async (u) => (await chrome.tabs.query({ url: u }))[0]?.id,
+      url,
+    );
+    await popup.goto(`${popupUrl}?tab=${tabId}`);
+    return popup;
+  }
+
+  test("asks only for Fitcheck's own site in the real build", () => {
     execFileSync("bun", ["scripts/build-extension.ts"]);
     const manifest = JSON.parse(
       readFileSync("extension/dist/manifest.json", "utf8"),
@@ -128,22 +147,15 @@ test.describe("browser extension", () => {
       "contextMenus",
       "scripting",
     ]);
-    expect(manifest.host_permissions).toBeUndefined();
+    // Its own site, to look up saved jobs. Never job sites.
+    expect(manifest.host_permissions).toEqual([
+      "https://fitcheck-psi-three.vercel.app/*",
+    ]);
     expect(manifest.content_scripts).toBeUndefined();
   });
 
   test("the popup shows the job and opens it in Fitcheck, filled in", async () => {
-    const job = await context.newPage();
-    await job.goto(JOB_URL);
-
-    const popup = await context.newPage();
-    const popupUrl = `chrome-extension://${extensionId}/popup.html`;
-    await popup.goto(popupUrl);
-    const tabId = await popup.evaluate(
-      async (url) => (await chrome.tabs.query({ url }))[0]?.id,
-      JOB_URL,
-    );
-    await popup.goto(`${popupUrl}?tab=${tabId}`);
+    const popup = await popupFor(JOB_URL);
 
     await expect(popup.locator("#job-title")).toHaveText(
       "Frontend Engineer - Northwind Labs",
@@ -165,6 +177,35 @@ test.describe("browser extension", () => {
     await expect(fitcheck.locator('input[name="source"]')).toHaveValue(
       "extension",
     );
+  });
+
+  test("a job you've saved shows its fit instead, and opens the report", async () => {
+    const popup = await popupFor(`${SAVED_JOB.url}?utm_source=feed`);
+    await expect(popup.getByText("Already in your Fitcheck")).toBeVisible();
+    await expect(popup.locator("#saved-title")).toHaveText(SAVED_JOB.title);
+    await expect(popup.locator("#saved-score")).toHaveText(
+      `${SAVED_JOB.score}/100`,
+    );
+    await expect(popup.locator("#saved-verdict")).toHaveText("Apply");
+
+    const opened = context.waitForEvent("page");
+    await popup.getByRole("button", { name: "Open the report" }).click();
+    const report = await opened;
+    await expect(report).toHaveURL(new RegExp(`${ORIGIN}/jobs/\\w+$`));
+    await expect(
+      report.getByText(SAVED_JOB.title, { exact: true }).first(),
+    ).toBeVisible();
+  });
+
+  test("signed out, it still sends the job and says why saved jobs are hidden", async () => {
+    await context.clearCookies();
+    const popup = await popupFor(`${SAVED_JOB.url}?utm_source=feed`);
+    await expect(popup.locator("#signin")).toBeVisible();
+    await expect(
+      popup.getByRole("button", { name: "Send to Fitcheck" }),
+    ).toBeVisible();
+    const state = JSON.parse(readFileSync(AUTH_FILE, "utf8"));
+    await context.addCookies(state.cookies);
   });
 
   test("a browser page gets a plain message, not an error", async () => {

@@ -21,3 +21,20 @@ export function normalizeJobUrl(raw: string): string | null {
   const query = url.searchParams.toString();
   return `${url.protocol}//${url.host}${path}${query ? `?${query}` : ""}`;
 }
+
+/**
+ * A SHA-256 fingerprint of a job link, after normalizing it. The extension
+ * sends this instead of the link, to ask whether the job is already saved.
+ * Works in browsers and on the server (Web Crypto).
+ */
+export async function jobUrlFingerprint(raw: string): Promise<string | null> {
+  const url = normalizeJobUrl(raw);
+  if (!url) return null;
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(url),
+  );
+  return [...new Uint8Array(digest)]
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}

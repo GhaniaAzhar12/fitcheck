@@ -250,12 +250,20 @@ export default function Home() {
           <p>
             Fitcheck: an AI job-fit copilot built with Next.js and the AI SDK.
           </p>
-          <a
-            href="https://github.com/GhaniaAzhar12/fitcheck"
-            className="underline-offset-4 hover:text-foreground hover:underline"
-          >
-            Source on GitHub
-          </a>
+          <div className="flex gap-4">
+            <Link
+              href="/privacy"
+              className="underline-offset-4 hover:text-foreground hover:underline"
+            >
+              Privacy
+            </Link>
+            <a
+              href="https://github.com/GhaniaAzhar12/fitcheck"
+              className="underline-offset-4 hover:text-foreground hover:underline"
+            >
+              Source on GitHub
+            </a>
+          </div>
         </div>
       </footer>
     </main>

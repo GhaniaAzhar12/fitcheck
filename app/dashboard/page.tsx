@@ -16,6 +16,7 @@ import {
 import { db } from "@/lib/db";
 import { isOnboarded } from "@/lib/onboarding";
 import { requireSession } from "@/lib/session";
+import { DeleteAccountButton } from "./delete-account-button";
 import { TrackerTable } from "./tracker-table";
 
 export const metadata: Metadata = { title: "Dashboard · Fitcheck" };
@@ -40,6 +41,15 @@ export default function DashboardPage() {
       <Suspense fallback={<TrackerSkeleton />}>
         <TrackerTable />
       </Suspense>
+      <div className="flex justify-end gap-2 border-t pt-4">
+        <Link
+          href="/privacy"
+          className={buttonVariants({ variant: "ghost", size: "sm" })}
+        >
+          Privacy
+        </Link>
+        <DeleteAccountButton />
+      </div>
     </main>
   );
 }

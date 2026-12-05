@@ -12,6 +12,8 @@
         --border: #dde3ea;
         --highlight: #ffe45c;
         --gap: #b8382a;
+        --met: #1d7350;
+        --partial: #8f5d0e;
         color-scheme: light dark;
       }
       @media (prefers-color-scheme: dark) {
@@ -21,6 +23,9 @@
           --ink: #e6ebf0;
           --muted: #9aa8b6;
           --border: #2a3642;
+          --met: #4cc38a;
+          --partial: #e0a84e;
+          --gap: #f07a6a;
         }
       }
       * {
@@ -110,6 +115,36 @@
       #error-text {
         color: var(--ink);
       }
+      .verdict {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-top: 10px;
+        padding-top: 10px;
+        border-top: 1px solid var(--border);
+      }
+      #saved-score {
+        font-weight: 700;
+        font-size: 20px;
+        font-variant-numeric: tabular-nums;
+      }
+      .pill {
+        font-size: 12px;
+        font-weight: 600;
+        border: 1.5px solid currentColor;
+        border-radius: 6px;
+        padding: 1px 8px;
+      }
+      .apply {
+        color: var(--met);
+      }
+      .plan {
+        color: var(--partial);
+      }
+      .skip {
+        color: var(--gap);
+      }
       kbd {
         font: inherit;
         border: 1px solid var(--border);
@@ -144,6 +179,19 @@
         <div class="card" role="alert"><p id="error-text"></p></div>
       </div>
 
+      <div id="saved" hidden>
+        <div class="card">
+          <p class="muted">Already in your Fitcheck</p>
+          <p id="saved-title" style="font-weight: 600; margin-top: 4px"></p>
+          <p id="saved-company" class="muted"></p>
+          <div class="verdict">
+            <span id="saved-score"></span>
+            <span id="saved-verdict" class="pill" hidden></span>
+          </div>
+        </div>
+        <button id="open" type="button">Open the report</button>
+      </div>
+
       <div id="ready" hidden>
         <div class="card">
           <p id="job-title"></p>
@@ -156,9 +204,12 @@
           again.
         </p>
         <button id="send" type="button">Send to Fitcheck</button>
+        <p id="signin" class="muted" style="margin-top: 10px" hidden>
+          Sign in to Fitcheck to see jobs you've already checked here.
+        </p>
         <p class="muted" style="margin-top: 10px">
-          Read only when you click. Nothing is sent until you press the button.
-          Shortcut: <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd>
+          Read only when you click. The job text is sent only when you press
+          the button. Shortcut: <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd>
         </p>
       </div>
     </main>

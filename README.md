@@ -24,7 +24,7 @@ Fitcheck does it the way a careful recruiter would:
 6. **Lets you share a report.** One click makes a private link to a fit report, with a preview card for LinkedIn or X showing the score and verdict. The page shows the job, score, report and evidence; never your name, email or CV, and not the pitch written in your voice. Stop sharing any time and the old link stops working.
 7. **Plans how to close each gap.** For every must-have it couldn't prove, one small project that would prove it (steps and an honest hours estimate), what to say about the gap in an interview today, and the CV line to add **only once you've done it**. A right-to-work gap gets no project, just the advice to ask early.
 8. **Drafts the message to send.** A note to a recruiter, a referral request to someone at the company, or a follow-up after applying, sized for a LinkedIn connection note (300 characters), a LinkedIn message or an email. Written from what you've proven, in your voice; you edit it, copy it and send it yourself.
-9. **Sends a job from any site.** The **browser extension** (or the bookmarklet) reads the job post you're looking at, including on LinkedIn and Indeed where Fitcheck can't fetch the link, shows what it found, and opens it in Fitcheck with the form filled in. Select text first to send just that, right-click a selection, or press <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd>.
+9. **Sends a job from any site.** The **browser extension** (or the bookmarklet) reads the job post you're looking at, including on LinkedIn and Indeed where Fitcheck can't fetch the link, shows what it found, and opens it in Fitcheck with the form filled in. Select text first to send just that, right-click a selection, or press <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd>. On a job you've already checked, it shows your score and verdict instead. Chrome and Firefox.
 10. **Gives you files you can send.** Edit your CV and cover letter for each job, compare the edit with your original, and download both as PDF or Word. **Upload your CV in Word and the download is your own file**, same fonts, colours and layout, with only your edits changed.
 
 A tracker follows each application from Saved to Offer.
@@ -73,7 +73,8 @@ flowchart LR
 - **Gap plans and messages are checked in code.** The model plans only the gaps the analysis found, matched by id rather than by name (models reword requirements), and a right-to-work gap never gets a project. A message that runs past its channel's limit loses sentences from the middle, so the greeting and the ask both stay; a greeting with a name nobody typed becomes "Hi,". Old analyses that saved an application step ("include the word pineapple in your email") as a requirement are filtered out, so it never becomes a gap, a ranking reason or a line in a message.
 - **Job posts are untrusted.** They're written by strangers, so they're fenced as data, cleaned in code and tested with an injection eval in CI (see [Evals](#evals)).
 - **Bounded agent.** It has at most 8 steps and 12 GitHub calls per analysis, so a run costs and takes a predictable amount.
-- **The extension asks for almost nothing.** Its only permissions are `activeTab`, `scripting` and `contextMenus`: no access to any site until you click it, no content scripts, no background reading of your tabs, and no Fitcheck login of its own. The job goes to Fitcheck in the URL `#fragment`, which browsers never send to a server, and the page you're signed in to takes it from there. The extension and the bookmarklet share one page reader (`lib/page-reader.ts`): a selection first, then known job sites' description blocks, then the biggest text block, so a "related jobs" sidebar isn't sent as the job. An end-to-end test loads the real extension into Chromium and checks the shipped manifest asks for no site access.
+- **The extension asks for almost nothing.** Its permissions are `activeTab`, `scripting`, `contextMenus` and Fitcheck's own site: no access to any job site until you click it, no content scripts, no background reading of your tabs, and no login of its own. The job goes to Fitcheck in the URL `#fragment`, which browsers never send to a server, and the page you're signed in to takes it from there. To show a saved job's fit, it sends a SHA-256 fingerprint of the page's link (never the link) with your existing Fitcheck cookie; the endpoint refuses web-page origins, returns only title, score and verdict, and stores nothing. The extension and the bookmarklet share one page reader (`lib/page-reader.ts`): a selection first, then known job sites' description blocks, then the biggest text block, so a "related jobs" sidebar isn't sent as the job. An end-to-end test loads the real extension into Chromium and checks the shipped manifest asks for no site access.
+- **Your data, deletable.** **Delete my account** on the dashboard removes the user and, by cascade, their CV, repos, jobs, analyses, share links, credits and sign-in tokens; product events stay as counts with the user id cleared. A [privacy page](https://fitcheck-psi-three.vercel.app/privacy) says what's kept and who processes it.
 - **Respect the sites.** Fitcheck reads job links politely. Sites that block automated readers (LinkedIn, Indeed, Glassdoor) get a "paste the text" message or the bookmarklet, never a workaround.
 
 ## Stack
@@ -87,7 +88,7 @@ flowchart LR
 | Data | Postgres on Neon with pgvector, Prisma 7 |
 | Auth | Better Auth: GitHub OAuth (also reads your chosen repos), optional Google, with accounts linked by verified email |
 | Payments | Stripe Checkout + signed webhooks, **test mode only** |
-| Quality | Bun test (297 unit tests), Playwright (10 end-to-end tests), Biome, three eval suites |
+| Quality | Bun test (302 unit tests), Playwright (13 end-to-end tests), Biome, three eval suites |
 | Hosting | Vercel |
 
 ## Evals
@@ -171,9 +172,10 @@ Nothing leaves your machine except the GitHub calls for your own repos. For spee
 bun run ext:build          # for the live site, into extension/dist
 bun run ext:build --dev    # for http://localhost:3005
 bun run ext:build --zip    # also writes extension/fitcheck-extension.zip for the Chrome Web Store
+bun run ext:build --firefox --zip   # Firefox, into extension/dist-firefox
 ```
 
-In Chrome, open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and pick `extension/dist`.
+In Chrome, open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and pick `extension/dist`. In Firefox, open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on** and pick `extension/dist-firefox/manifest.json`.
 
 ### Payments (optional, test mode)
 
@@ -188,19 +190,19 @@ Pay with the test card `4242 4242 4242 4242`, any future date and any CVC.
 ## Tests
 
 ```bash
-bun run test        # 297 unit tests: extraction rules, agent tools, search, scoring, ranking, pricing, payments, CV and letter files, injection guards, keyword check, gap plans, outreach limits, imports
+bun run test        # 302 unit tests: extraction rules, agent tools, search, scoring, ranking, pricing, payments, CV and letter files, injection guards, keyword check, gap plans, outreach limits, imports
 bun run check:vector # pgvector SQL against a throwaway user (no AI calls)
-bun run e2e         # 10 Playwright tests against the running app, including the browser extension
+bun run e2e         # 13 Playwright tests against the running app, including the browser extension
 bun run lint        # Biome
 ```
 
-The end-to-end tests sign in as a **throwaway test user**, created before the run and deleted after it, using Better Auth's test utilities. They never touch a real account or GitHub login. They cover the home page, signed-out redirects and the GitHub sign-in hand-off, the dashboard, the bookmarklet import, the test-mode credits page, and the browser extension: loaded for real into Chromium, reading a sample job page and opening it in Fitcheck filled in.
+The end-to-end tests sign in as a **throwaway test user**, created before the run and deleted after it, using Better Auth's test utilities. They never touch a real account or GitHub login. They cover the home page, signed-out redirects and the GitHub sign-in hand-off, the dashboard, the bookmarklet import, the test-mode credits page, the browser extension (loaded for real into Chromium: reading a sample job page and opening it in Fitcheck filled in, showing a saved job's fit with the real sign-in cookie, and the signed-out message), and **Delete my account**, on a second throwaway user.
 
 ## What's next
 
 - **Meaning search with Ollama**, with its own similarity floor and eval run (its scores sit on a different scale from Gemini's).
 - **An exact PDF from a Word CV.** Today the Word download is exact and the PDF matches the style; converting the edited Word file itself needs a document converter on the server.
-- **The extension on the Chrome Web Store and Firefox**, and showing your saved fit right on the job page.
+- **The extension in the Chrome Web Store and Firefox Add-ons.** It's built and validated (`web-ext lint`: no errors or warnings), with the listing, permission notes and screenshots in `extension/STORE.md`.
 - **More eval cases**, especially non-English posts and very senior roles.
 - **Live payments** would need a business account; this project stays in test mode on purpose.
 
