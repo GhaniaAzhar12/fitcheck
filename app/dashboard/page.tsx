@@ -67,7 +67,7 @@ async function UserCard() {
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center gap-4">
+      <CardHeader className="flex flex-row flex-wrap items-center gap-4">
         {user.image ? (
           <Image
             src={user.image}
@@ -77,22 +77,25 @@ async function UserCard() {
             className="rounded-full"
           />
         ) : null}
-        <div className="flex flex-1 flex-col gap-1">
+        {/* Wraps the buttons to their own line on phones. */}
+        <div className="flex min-w-0 flex-1 basis-56 flex-col gap-1">
           <CardTitle>Hi, {user.name}</CardTitle>
-          <CardDescription>
+          <CardDescription className="[overflow-wrap:anywhere]">
             {user.email} ·{" "}
             {repoCount
               ? `${repoCount} evidence repo${repoCount === 1 ? "" : "s"}`
               : "CV only"}
           </CardDescription>
         </div>
-        <Link
-          href="/onboarding?step=1"
-          className={buttonVariants({ variant: "ghost" })}
-        >
-          Set up
-        </Link>
-        <SignOutButton />
+        <div className="flex gap-2">
+          <Link
+            href="/onboarding?step=1"
+            className={buttonVariants({ variant: "ghost" })}
+          >
+            Set up
+          </Link>
+          <SignOutButton />
+        </div>
       </CardHeader>
     </Card>
   );

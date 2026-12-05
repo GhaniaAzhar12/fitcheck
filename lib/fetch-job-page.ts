@@ -60,7 +60,7 @@ async function download(rawUrl: string): Promise<string> {
         signal: AbortSignal.timeout(TIMEOUT_MS),
         headers: {
           "User-Agent":
-            "Mozilla/5.0 (compatible; FitcheckBot/0.1; +https://github.com/GhaniaAzhar12/fitcheck)",
+            "Mozilla/5.0 (compatible; FitcheckBot/0.1; +https://fitcheck-psi-three.vercel.app)",
           Accept: "text/html,application/xhtml+xml",
         },
       });

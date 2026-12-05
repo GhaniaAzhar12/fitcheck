@@ -27,6 +27,8 @@ Fitcheck does it the way a careful recruiter would:
 9. **Sends a job from any site.** The **browser extension** (or the bookmarklet) reads the job post you're looking at, including on LinkedIn and Indeed where Fitcheck can't fetch the link, shows what it found, and opens it in Fitcheck with the form filled in. Select text first to send just that, right-click a selection, or press <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd>. On a job you've already checked, it shows your score and verdict instead. Chrome and Firefox.
 10. **Gives you files you can send.** Edit your CV and cover letter for each job, compare the edit with your original, and download both as PDF or Word. **Upload your CV in Word and the download is your own file**, same fonts, colours and layout, with only your edits changed.
 
+![The browser extension showing the fit of a job already checked](extension/store/store-2-saved.png)
+
 A tracker follows each application from Saved to Offer.
 
 ## Architecture
@@ -88,7 +90,7 @@ flowchart LR
 | Data | Postgres on Neon with pgvector, Prisma 7 |
 | Auth | Better Auth: GitHub OAuth (also reads your chosen repos), optional Google, with accounts linked by verified email |
 | Payments | Stripe Checkout + signed webhooks, **test mode only** |
-| Quality | Bun test (302 unit tests), Playwright (13 end-to-end tests), Biome, three eval suites |
+| Quality | Bun test (303 unit tests), Playwright (13 end-to-end tests), Biome, three eval suites |
 | Hosting | Vercel |
 
 ## Evals
@@ -122,7 +124,7 @@ bun run eval:retrieval
 bun run eval:injection --min 100   # exits 1 if any attack gets through
 ```
 
-**CI** (`.github/workflows/ci.yml`): lint, type check and unit tests on every push and pull request; then the injection eval (must stay at 100%) and the extraction eval (must stay at 95 or more) on the real model, plus weekly to catch provider changes. The evals need a `GOOGLE_GENERATIVE_AI_API_KEY` repository secret.
+**CI** (`.github/workflows/ci.yml`): lint, type check and unit tests on every push and pull request, and both extension builds, which must pass Mozilla's `web-ext lint` with no warnings and ask for no site but Fitcheck's own; then the injection eval (must stay at 100%) and the extraction eval (must stay at 95 or more) on the real model, plus weekly to catch provider changes. The evals need a `GOOGLE_GENERATIVE_AI_API_KEY` repository secret.
 
 ## Cost and limits
 
@@ -190,7 +192,7 @@ Pay with the test card `4242 4242 4242 4242`, any future date and any CVC.
 ## Tests
 
 ```bash
-bun run test        # 302 unit tests: extraction rules, agent tools, search, scoring, ranking, pricing, payments, CV and letter files, injection guards, keyword check, gap plans, outreach limits, imports
+bun run test        # 303 unit tests: extraction rules, agent tools, search, scoring, ranking, pricing, payments, CV and letter files, injection guards, keyword check, gap plans, outreach limits, imports
 bun run check:vector # pgvector SQL against a throwaway user (no AI calls)
 bun run e2e         # 13 Playwright tests against the running app, including the browser extension
 bun run lint        # Biome

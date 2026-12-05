@@ -36,6 +36,28 @@ jobs:
       - run: bun run typecheck
       - run: bun run test
 
+  extension:
+    name: Browser extension builds and passes Mozilla's linter
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # bun install runs prisma generate, which needs a URL; nothing connects.
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.2
+      - run: bun install --frozen-lockfile
+      - run: bun run ext:build --zip
+      - run: bun run ext:build --firefox --zip
+      # Fails on warnings too, so a manifest problem shows up before a store review does.
+      - run: bunx web-ext@8 lint --source-dir extension/dist-firefox --warnings-as-errors
+      # The shipped Chrome build reaches no site but Fitcheck's own.
+      - name: Check the Chrome build's permissions
+        run: |
+          jq -e '.permissions == ["activeTab","scripting","contextMenus"] and .host_permissions == ["https://fitcheck-psi-three.vercel.app/*"] and (.content_scripts == null)' extension/dist/manifest.json
+
   evals:
     name: Model evals (extraction + prompt injection)
     runs-on: ubuntu-latest

@@ -189,3 +189,15 @@ describe("outreach helpers", () => {
     expect(cleanName("")).toBeNull();
   });
 });
+
+describe("evidenceNotes (every prompt's view of the evidence)", () => {
+  test("leaves out application steps saved as requirements", async () => {
+    const { evidenceNotes } = await import("./tailor");
+    const notes = evidenceNotes([
+      ev("Include pineapple in email", "gap"),
+      ev("React", "met"),
+    ]);
+    expect(notes).toContain("React");
+    expect(notes).not.toContain("pineapple");
+  });
+});

@@ -115,7 +115,9 @@ async function JobDetails({
       ) : null}
       <Card>
         <CardHeader className="gap-2">
-          <CardTitle className="text-xl">{data.title}</CardTitle>
+          <CardTitle className="text-xl">
+            <h1>{data.title}</h1>
+          </CardTitle>
           <CardDescription>
             {data.company ?? "Company not stated"}
             {job.url ? (
