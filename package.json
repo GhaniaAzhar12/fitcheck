@@ -34,6 +34,7 @@
     "@base-ui/react": "^1.9.0",
     "@octokit/rest": "^22.0.1",
     "@opentelemetry/api": "1.9.1",
+    "@paddle/paddle-js": "1.6.6",
     "@prisma/adapter-pg": "^7.10.0",
     "@prisma/client": "^7.10.0",
     "@vercel/otel": "2.3.0",

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { LegalLinks } from "@/components/legal-page";
 import { SignInButton } from "@/components/sign-in-button";
 import { buttonVariants } from "@/components/ui/button";
 import { signInProviders } from "@/lib/auth";
@@ -250,12 +251,9 @@ export default function Home() {
           <p>
             Fitcheck: an AI job-fit copilot built with Next.js and the AI SDK.
           </p>
-          <Link
-            href="/privacy"
-            className="underline-offset-4 hover:text-foreground hover:underline"
-          >
-            Privacy
-          </Link>
+          <nav className="flex gap-4">
+            <LegalLinks />
+          </nav>
         </div>
       </footer>
     </main>

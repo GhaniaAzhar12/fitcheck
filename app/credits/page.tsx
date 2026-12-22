@@ -21,11 +21,14 @@ import {
 import { CREDIT_PACK, TEST_CARD } from "@/lib/credit-pack";
 import { creditBalance } from "@/lib/credits";
 import { db } from "@/lib/db";
+import { clientToken, fulfilTransaction, paddleMode } from "@/lib/paddle";
+import { paymentProvider } from "@/lib/payments";
 import { requireSession } from "@/lib/session";
-import { fulfilCheckout, paymentsConfigured } from "@/lib/stripe";
+import { fulfilCheckout } from "@/lib/stripe";
 import { FREE_ANALYSES_PER_DAY } from "@/lib/usage";
 
 import { BuyButton } from "./buy-button";
+import { PaddleBuyButton } from "./paddle-buy-button";
 
 export const metadata: Metadata = { title: "Credits · Fitcheck" };
 
@@ -33,6 +36,7 @@ const REASON_LABEL = {
   PURCHASE: "Bought a pack",
   ANALYSIS: "Fit analysis",
   REFUND: "Refund (analysis failed)",
+  PAYMENT_REVERSED: "Payment refunded",
 } as const;
 
 const price = new Intl.NumberFormat("en-US", {
@@ -58,12 +62,7 @@ export default function CreditsPage({ searchParams }: PageProps<"/credits">) {
         </p>
       </div>
 
-      <p className="rounded-lg border border-dashed border-partial bg-partial/10 px-4 py-3 text-sm">
-        <strong className="font-semibold">Test mode – demo.</strong> Payments
-        run on Stripe's test environment, so no real money moves. Pay with the
-        test card <span className="font-medium tabular-nums">{TEST_CARD}</span>,
-        any future expiry date and any 3-digit CVC.
-      </p>
+      <TestModeNotice />
 
       <Suspense fallback={<CardSkeleton lines={4} />}>
         <CreditsBody searchParams={searchParams} />
@@ -77,16 +76,24 @@ async function CreditsBody({
 }: Pick<PageProps<"/credits">, "searchParams">) {
   const { user } = await requireSession();
   const query = await searchParams;
-  const configured = paymentsConfigured();
+  const provider = paymentProvider();
 
-  // Back from Stripe: add the credits now rather than wait for the webhook.
-  // Safe to repeat; the webhook and this page can't both add them.
+  // Back from checkout: add the credits now rather than wait for the
+  // webhook. Safe to repeat; the webhook and this page can't both add them.
   let notice: { tone: "met" | "gap"; text: string } | null = null;
   const sessionId =
     typeof query.session_id === "string" ? query.session_id : null;
-  if (sessionId && configured) {
+  const paddleTxn =
+    typeof query.paddle_txn === "string" ? query.paddle_txn : null;
+  const returned =
+    provider === "paddle" && paddleTxn
+      ? () => fulfilTransaction(paddleTxn)
+      : provider === "stripe" && sessionId
+        ? () => fulfilCheckout(sessionId)
+        : null;
+  if (returned) {
     try {
-      const result = await fulfilCheckout(sessionId);
+      const result = await returned();
       notice =
         result.status === "not-paid" || result.userId !== user.id
           ? {
@@ -100,7 +107,7 @@ async function CreditsBody({
     } catch {
       notice = {
         tone: "gap",
-        text: "Couldn't check that payment with Stripe. Reload in a moment.",
+        text: "Couldn't check that payment yet. Reload in a moment.",
       };
     }
   } else if (query.canceled) {
@@ -137,21 +144,27 @@ async function CreditsBody({
             </span>
           </CardTitle>
           <CardDescription>
-            {CREDIT_PACK.credits} credits for {price}. If an analysis fails, its
-            credit comes back.
+            {CREDIT_PACK.credits} credits for {price}
+            {provider === "paddle" ? " (plus local tax where it applies)" : ""}.
+            Credits don't expire. If an analysis fails, its credit comes back.
           </CardDescription>
         </CardHeader>
-        <CardContent>
-          {configured ? (
-            <BuyButton
-              label={`Buy ${CREDIT_PACK.credits} credits · ${price} (test)`}
-            />
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              Payments aren't set up on this copy of Fitcheck. Add Stripe test
-              keys to turn them on.
+        <CardContent className="flex flex-col gap-3">
+          <BuyAction provider={provider} email={user.email} />
+          {provider === "paddle" ? (
+            <p className="text-xs text-muted-foreground">
+              Payments are handled by Paddle.com, our reseller and merchant of
+              record. See the{" "}
+              <Link href="/terms" className="underline underline-offset-4">
+                terms
+              </Link>{" "}
+              and{" "}
+              <Link href="/refunds" className="underline underline-offset-4">
+                refund policy
+              </Link>
+              .
             </p>
-          )}
+          ) : null}
         </CardContent>
       </Card>
 
@@ -210,4 +223,58 @@ async function CreditsBody({
       ) : null}
     </>
   );
+}
+
+function BuyAction({
+  provider,
+  email,
+}: {
+  provider: ReturnType<typeof paymentProvider>;
+  email: string;
+}) {
+  const label = `Buy ${CREDIT_PACK.credits} credits · ${price}`;
+  const token = clientToken();
+  if (provider === "paddle" && token) {
+    return (
+      <PaddleBuyButton
+        label={paddleMode() === "sandbox" ? `${label} (sandbox)` : label}
+        token={token}
+        environment={paddleMode()}
+        email={email}
+      />
+    );
+  }
+  if (provider === "stripe") return <BuyButton label={`${label} (test)`} />;
+  return (
+    <p className="text-sm text-muted-foreground">
+      Payments aren't set up on this copy of Fitcheck. Add Paddle keys (or
+      Stripe test keys) to turn them on.
+    </p>
+  );
+}
+
+/** Says when no real money moves: Stripe's demo, or Paddle's sandbox. */
+function TestModeNotice() {
+  const provider = paymentProvider();
+  if (provider === "stripe") {
+    return (
+      <p className="rounded-lg border border-dashed border-partial bg-partial/10 px-4 py-3 text-sm">
+        <strong className="font-semibold">Test mode – demo.</strong> Payments
+        run on Stripe's test environment, so no real money moves. Pay with the
+        test card <span className="font-medium tabular-nums">{TEST_CARD}</span>,
+        any future expiry date and any 3-digit CVC.
+      </p>
+    );
+  }
+  if (provider === "paddle" && paddleMode() === "sandbox") {
+    return (
+      <p className="rounded-lg border border-dashed border-partial bg-partial/10 px-4 py-3 text-sm">
+        <strong className="font-semibold">Sandbox.</strong> Payments run on
+        Paddle's test environment, so no real money moves. Pay with the test
+        card <span className="font-medium tabular-nums">{TEST_CARD}</span>, any
+        future expiry date and CVC <span className="tabular-nums">100</span>.
+      </p>
+    );
+  }
+  return null;
 }

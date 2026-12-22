@@ -114,7 +114,7 @@ async function UsageReport() {
             <span className="font-medium tabular-nums">{credits}</span>{" "}
             {credits === 1 ? "credit" : "credits"} left for extra analyses ·{" "}
             <Link href="/credits" className="underline underline-offset-4">
-              Buy credits (test mode)
+              Buy credits
             </Link>
           </p>
         </CardContent>

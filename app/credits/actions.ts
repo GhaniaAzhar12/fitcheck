@@ -3,13 +3,37 @@
 import { redirect } from "next/navigation";
 
 import { CHECKOUT_KIND, CREDIT_PACK } from "@/lib/credit-pack";
+import { createPackTransaction } from "@/lib/paddle";
+import { paymentProvider } from "@/lib/payments";
 import { requireSession } from "@/lib/session";
-import { paymentsConfigured, stripe } from "@/lib/stripe";
+import { stripe } from "@/lib/stripe";
 
-/** Opens Stripe Checkout (test mode) for one 10-credit pack. */
+/**
+ * Starts a Paddle checkout for one pack. Returns the transaction id; the
+ * page opens Paddle's checkout over itself with it.
+ */
+export async function startPaddleCheckout(): Promise<
+  { transactionId: string } | { error: string }
+> {
+  const { user } = await requireSession();
+  if (paymentProvider() !== "paddle") {
+    return { error: "Payments aren't set up on this copy of Fitcheck." };
+  }
+  try {
+    return { transactionId: await createPackTransaction(user.id) };
+  } catch (error) {
+    console.error(
+      "[paddle] checkout failed",
+      error instanceof Error ? error.message : error,
+    );
+    return { error: "Couldn't open the checkout. Try again." };
+  }
+}
+
+/** Opens Stripe Checkout (test mode) for one pack. */
 export async function buyCredits(): Promise<{ error: string } | undefined> {
   const { user } = await requireSession();
-  if (!paymentsConfigured()) {
+  if (paymentProvider() !== "stripe") {
     return { error: "Payments aren't set up on this copy of Fitcheck." };
   }
 

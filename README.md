@@ -90,7 +90,7 @@ flowchart LR
 | Data | Postgres on Neon with pgvector, Prisma 7 |
 | Auth | Better Auth: GitHub OAuth (also reads your chosen repos), optional Google, with accounts linked by verified email |
 | Payments | Stripe Checkout + signed webhooks, **test mode only** |
-| Quality | Bun test (303 unit tests), Playwright (13 end-to-end tests), Biome, three eval suites |
+| Quality | Bun test (317 unit tests), Playwright (13 end-to-end tests), Biome, three eval suites |
 | Hosting | Vercel |
 
 ## Evals
@@ -133,7 +133,7 @@ Fitcheck is built to run for **$0**, and every model call is measured.
 - **Every call is logged** with its model, tokens, time and success (`UsageEvent`). Each job shows a **"Cost of this job"** panel, and `/usage` shows 14-day totals and a per-step breakdown.
 - **A typical analysis** is about **19k tokens in and 1k out, in about 19 seconds**. That's $0.00 on the free Gemini tier, and about **$0.0024** (a quarter of a cent) on Claude Haiku with your own key.
 - **The free tier is protected:** **3 free analyses a day** on the app's key. After that, each analysis uses a credit. Your own key or a local model has no limit.
-- **Credits (Stripe test mode):** a 10-credit pack through Stripe Checkout. The webhook verifies Stripe's signature, credits only paid sessions that match the pack, and can't add a payment twice. Credits sit in a ledger (`+10` bought, `−1` used, `+1` refunded if an analysis fails), and a per-user lock stops two runs spending the last credit. **Live keys are refused** in code, and the page says "Test mode – demo".
+- **Credits (Paddle, with a Stripe test-mode demo):** a 25-credit pack for $9. **Paddle** sells it as merchant of record (tax, receipts, payouts): the server creates the transaction with the buyer's id, Paddle.js shows the checkout, and the webhook checks Paddle's HMAC signature (with a replay window), reads the transaction back, and credits only exactly one pack at the right price. Approved refunds and chargebacks take the credits back, in proportion for partial refunds. Without Paddle keys, the same pack runs on **Stripe Checkout in test mode**, where **live keys are refused** in code. Either way, credits sit in a ledger (`+25` bought, `−1` used, `+1` back if an analysis fails, `−25` refunded) with a unique payment id per entry, so a retried webhook can't add or take twice, and a per-user lock stops two runs spending the last credit. Pricing, terms and refund pages are at `/pricing`, `/terms` and `/refunds`.
 
 ![Credits page in test mode](docs/screenshots/credits.png)
 
@@ -179,9 +179,11 @@ bun run ext:build --firefox --zip   # Firefox, into extension/dist-firefox
 
 In Chrome, open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and pick `extension/dist`. In Firefox, open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on** and pick `extension/dist-firefox/manifest.json`.
 
-### Payments (optional, test mode)
+### Payments (optional)
 
-Put a Stripe **test** key in `STRIPE_SECRET_KEY`, then forward webhooks and copy the `whsec_…` it prints into `STRIPE_WEBHOOK_SECRET`:
+Credit packs ($9 for 25 analyses) sell through **Paddle**, which is the merchant of record: it handles tax, receipts and payouts. In the Paddle sandbox, create a product with a $9 one-off price, a client-side token, an API key, and a notification destination for `/api/paddle/webhook` with `transaction.completed`, `transaction.paid`, `adjustment.created` and `adjustment.updated`. Put the four values in `.env` (see `.env.example`) and pay with `4242 4242 4242 4242`, any future date and CVC `100`. Locally, Paddle can't reach `localhost`: the return page adds the credits, and a tunnel (e.g. `cloudflared`) lets you test the webhook. Refunds and chargebacks take a pack's credits back.
+
+Without Paddle, the Stripe **test-mode** demo is used instead. Put a Stripe **test** key in `STRIPE_SECRET_KEY`, then forward webhooks and copy the `whsec_…` it prints into `STRIPE_WEBHOOK_SECRET`:
 
 ```bash
 stripe listen --forward-to localhost:3005/api/stripe/webhook
@@ -192,7 +194,7 @@ Pay with the test card `4242 4242 4242 4242`, any future date and any CVC.
 ## Tests
 
 ```bash
-bun run test        # 303 unit tests: extraction rules, agent tools, search, scoring, ranking, pricing, payments, CV and letter files, injection guards, keyword check, gap plans, outreach limits, imports
+bun run test        # 317 unit tests: extraction rules, agent tools, search, scoring, ranking, pricing, payments, CV and letter files, injection guards, keyword check, gap plans, outreach limits, imports
 bun run check:vector # pgvector SQL against a throwaway user (no AI calls)
 bun run e2e         # 13 Playwright tests against the running app, including the browser extension
 bun run lint        # Biome

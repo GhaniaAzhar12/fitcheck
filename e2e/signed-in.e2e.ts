@@ -38,11 +38,14 @@ test.describe("signed in", () => {
     expect(page.url()).not.toContain("#");
   });
 
-  test("credits are labelled as a test-mode demo and start at zero", async ({
+  test("credits are labelled as test payments and start at zero", async ({
     page,
   }) => {
     await page.goto("/credits");
-    await expect(page.getByText("Test mode – demo.")).toBeVisible();
+    // Stripe's demo or Paddle's sandbox: either way, no real money moves.
+    await expect(
+      page.getByText(/^(Test mode – demo|Sandbox)\.$/),
+    ).toBeVisible();
     await expect(page.getByText("4242 4242 4242 4242")).toBeVisible();
     await expect(page.getByText("credits left")).toBeVisible();
     await expect(page.getByText("0", { exact: true }).first()).toBeVisible();
@@ -51,8 +54,6 @@ test.describe("signed in", () => {
     await expect(
       page.getByText(/0 of 3 used in the last 24 hours/),
     ).toBeVisible();
-    await expect(
-      page.getByRole("link", { name: "Buy credits (test mode)" }),
-    ).toBeVisible();
+    await expect(page.getByRole("link", { name: "Buy credits" })).toBeVisible();
   });
 });

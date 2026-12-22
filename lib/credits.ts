@@ -42,23 +42,53 @@ export async function refundCredit(userId: string, jobId: string) {
   });
 }
 
+/** Where a bought pack's payment came from. Each id can credit only once. */
+export type PaymentRef =
+  | { stripeSessionId: string }
+  | { paddleTransactionId: string };
+
 /**
- * Adds a bought pack. Safe to call more than once for the same Checkout
- * Session (webhook retries, the return page): only the first call adds.
+ * Adds a bought pack. Safe to call more than once for the same payment
+ * (webhook retries, the return page): only the first call adds.
  */
 export async function addPurchasedCredits({
   userId,
   credits,
-  stripeSessionId,
+  ...ref
+}: { userId: string; credits: number } & PaymentRef): Promise<
+  "added" | "already-added"
+> {
+  return createOnce({ userId, delta: credits, reason: "PURCHASE", ...ref });
+}
+
+/**
+ * Takes a refunded or charged-back pack's credits back. Safe to repeat for
+ * the same Paddle adjustment: only the first call takes them.
+ */
+export async function reversePurchasedCredits({
+  userId,
+  credits,
+  paddleAdjustmentId,
 }: {
   userId: string;
   credits: number;
-  stripeSessionId: string;
-}): Promise<"added" | "already-added"> {
+  paddleAdjustmentId: string;
+}): Promise<"reversed" | "already-reversed"> {
+  const result = await createOnce({
+    userId,
+    delta: -credits,
+    reason: "PAYMENT_REVERSED",
+    paddleAdjustmentId,
+  });
+  return result === "added" ? "reversed" : "already-reversed";
+}
+
+/** One ledger entry, relying on a unique payment id to stop duplicates. */
+async function createOnce(
+  data: Prisma.CreditEntryUncheckedCreateInput,
+): Promise<"added" | "already-added"> {
   try {
-    await db.creditEntry.create({
-      data: { userId, delta: credits, reason: "PURCHASE", stripeSessionId },
-    });
+    await db.creditEntry.create({ data });
     return "added";
   } catch (error) {
     if (

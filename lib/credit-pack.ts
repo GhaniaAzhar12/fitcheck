@@ -1,15 +1,16 @@
-// The one thing Fitcheck sells, in Stripe test mode only (no real money).
+// The one thing Fitcheck sells. Paddle takes real payments (lib/paddle.ts);
+// Stripe stays as a test-mode demo (lib/stripe.ts). Both sell this pack.
 // Kept free of server imports so pages and tests can use it.
 
 export const CREDIT_PACK = {
-  credits: 10,
-  /** In the smallest currency unit: 500 = $5.00. */
-  amount: 500,
+  credits: 25,
+  /** In the smallest currency unit: 900 = $9.00. */
+  amount: 900,
   currency: "usd",
-  name: "10 Fitcheck analysis credits",
+  name: "25 Fitcheck analysis credits",
 } as const;
 
-/** Tags our Checkout Sessions so other events on the account are ignored. */
+/** Tags our checkouts so other payments on the same account are ignored. */
 export const CHECKOUT_KIND = "fitcheck_credits";
 
 /** Stripe's standard test card: works in test mode, never in live mode. */

@@ -8,7 +8,7 @@ export const metadata: Metadata = {
     "What Fitcheck and its browser extension collect, why, who processes it, and how to delete it.",
 };
 
-const UPDATED = "5 December 2026";
+const UPDATED = "22 December 2026";
 
 export default function PrivacyPage() {
   return (
@@ -42,8 +42,8 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>Usage:</strong> which model ran, tokens and time, to show
-            your usage and enforce the free limit; and test-mode credit
-            purchases.
+            your usage and enforce the free limit; and the credit packs you buy
+            (which pack, when, and the payment's reference, never your card).
           </li>
           <li>
             <strong>Product numbers:</strong> pages viewed (as route patterns
@@ -110,8 +110,12 @@ export default function PrivacyPage() {
             and GitHub for reading the repos you choose.
           </li>
           <li>
-            <strong>Payments:</strong> Stripe, in test mode only. No real card
-            is ever charged.
+            <strong>Payments:</strong> Paddle.com, our reseller and merchant of
+            record, takes payment for credit packs and handles your card,
+            billing address, tax and receipts under its own privacy policy.
+            Fitcheck only receives whether you paid and for which pack. A Stripe
+            test-mode demo, used on copies of Fitcheck without Paddle, never
+            charges a real card.
           </li>
         </ul>
       </Section>

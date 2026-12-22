@@ -115,18 +115,18 @@ enum JobStatus {
 }
 
 model Job {
-  id          String       @id @default(cuid())
+  id          String        @id @default(cuid())
   userId      String
-  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   url         String?
   rawText     String
   /// Structured requirements pulled out by the model (JobExtraction schema)
   extracted   Json?
-  status      JobStatus    @default(SAVED)
+  status      JobStatus     @default(SAVED)
   /// When to chase this application next (tracker)
   followUpAt  DateTime?
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
   analyses    Analysis[]
   runs        AnalysisRun[]
   usageEvents UsageEvent[]
@@ -224,22 +224,30 @@ enum CreditReason {
   PURCHASE
   ANALYSIS
   REFUND
+  /// A bought pack refunded or charged back through Paddle: its credits go.
+  PAYMENT_REVERSED
 }
 
 /// The credits ledger: +10 per pack bought, -1 per paid analysis, +1 back if
 /// that analysis fails. The balance is the sum of delta, so every change is
-/// on record. Stripe test mode only: no real money.
+/// on record. Paddle takes real payments; Stripe is a test-mode demo.
 model CreditEntry {
-  id              String       @id @default(cuid())
-  userId          String
-  user            User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  delta           Int
-  reason          CreditReason
+  id                  String       @id @default(cuid())
+  userId              String
+  user                User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  delta               Int
+  reason              CreditReason
   /// The Checkout Session that paid for a pack. Unique, so a webhook that
   /// arrives twice can't add the credits twice.
-  stripeSessionId String?      @unique
-  jobId           String?
-  createdAt       DateTime     @default(now())
+  stripeSessionId     String?      @unique
+  /// The Paddle transaction that paid for a pack (txn_…). Unique, like
+  /// stripeSessionId.
+  paddleTransactionId String?      @unique
+  /// The Paddle refund or chargeback (adj_…) that took a pack back. Unique,
+  /// so it's only taken once.
+  paddleAdjustmentId  String?      @unique
+  jobId               String?
+  createdAt           DateTime     @default(now())
 
   @@index([userId, createdAt])
   @@map("credit_entry")
