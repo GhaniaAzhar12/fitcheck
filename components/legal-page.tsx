@@ -2,11 +2,9 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 /**
- * Who runs Fitcheck, as the terms and refund pages name them. Set
- * LEGAL_NAME to the name on your Paddle account and CONTACT_EMAIL to a
- * support address; Paddle checks both when it reviews the site.
+ * The support address shown in footers and on the policy pages. Paddle
+ * checks that one is reachable from the homepage when it reviews the site.
  */
-export const LEGAL_NAME = process.env.LEGAL_NAME || "the operator of Fitcheck";
 export const CONTACT_EMAIL = process.env.CONTACT_EMAIL || null;
 
 /** The shared layout of the privacy, terms, refunds and pricing pages. */

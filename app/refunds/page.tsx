@@ -1,11 +1,6 @@
 import type { Metadata } from "next";
 
-import {
-  ContactLine,
-  LEGAL_NAME,
-  LegalPage,
-  Section,
-} from "@/components/legal-page";
+import { ContactLine, LegalPage, Section } from "@/components/legal-page";
 import { CREDIT_PACK } from "@/lib/credit-pack";
 
 export const metadata: Metadata = {
@@ -20,9 +15,8 @@ export default function RefundsPage() {
       updated="22 December 2026"
       intro={
         <p>
-          Fitcheck credit packs are sold by Paddle.com, our merchant of record,
-          on behalf of {LEGAL_NAME}. Refunds go back to the card or account you
-          paid with.
+          Fitcheck credit packs are sold by Paddle.com, our merchant of record.
+          Refunds go back to the card or account you paid with.
         </p>
       }
     >

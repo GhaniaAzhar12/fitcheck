@@ -1,12 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import {
-  ContactLine,
-  LEGAL_NAME,
-  LegalPage,
-  Section,
-} from "@/components/legal-page";
+import { ContactLine, LegalPage, Section } from "@/components/legal-page";
 
 export const metadata: Metadata = {
   title: "Terms · Fitcheck",
@@ -20,8 +15,8 @@ export default function TermsPage() {
       updated="22 December 2026"
       intro={
         <p>
-          Fitcheck is provided by {LEGAL_NAME} (“we”). By using Fitcheck you
-          agree to these terms.
+          These terms are between you and Fitcheck (“we”). By using Fitcheck you
+          agree to them.
         </p>
       }
     >
