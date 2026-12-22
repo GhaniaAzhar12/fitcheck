@@ -76,22 +76,25 @@ const LINKS = [
   { href: "/privacy", label: "Privacy" },
 ] as const;
 
-/** Links to the four policy pages, for footers. */
+/**
+ * Links to the four policy pages, for footers, plus a Contact link once
+ * CONTACT_EMAIL is set (Paddle wants one reachable from the homepage).
+ */
 export function LegalLinks({ className }: { className?: string }) {
+  const linkClass =
+    className ?? "underline-offset-4 hover:text-foreground hover:underline";
   return (
     <>
       {LINKS.map((l) => (
-        <Link
-          key={l.href}
-          href={l.href}
-          className={
-            className ??
-            "underline-offset-4 hover:text-foreground hover:underline"
-          }
-        >
+        <Link key={l.href} href={l.href} className={linkClass}>
           {l.label}
         </Link>
       ))}
+      {CONTACT_EMAIL ? (
+        <a href={`mailto:${CONTACT_EMAIL}`} className={linkClass}>
+          Contact
+        </a>
+      ) : null}
     </>
   );
 }
