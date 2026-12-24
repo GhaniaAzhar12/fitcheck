@@ -89,8 +89,8 @@ flowchart LR
 | Models | Google Gemini 3.5 Flash Lite (free tier, default), Ollama (local), Anthropic Claude (your own key) |
 | Data | Postgres on Neon with pgvector, Prisma 7 |
 | Auth | Better Auth: GitHub OAuth (also reads your chosen repos), optional Google, with accounts linked by verified email |
-| Payments | Stripe Checkout + signed webhooks, **test mode only** |
-| Quality | Bun test (317 unit tests), Playwright (13 end-to-end tests), Biome, three eval suites |
+| Payments | Paddle (merchant of record, live) with signed webhooks; Stripe Checkout as a test-mode fallback |
+| Quality | Bun test (318 unit tests), Playwright (13 end-to-end tests), Biome, four eval suites |
 | Hosting | Vercel |
 
 ## Evals
@@ -133,9 +133,9 @@ Fitcheck is built to run for **$0**, and every model call is measured.
 - **Every call is logged** with its model, tokens, time and success (`UsageEvent`). Each job shows a **"Cost of this job"** panel, and `/usage` shows 14-day totals and a per-step breakdown.
 - **A typical analysis** is about **19k tokens in and 1k out, in about 19 seconds**. That's $0.00 on the free Gemini tier, and about **$0.0024** (a quarter of a cent) on Claude Haiku with your own key.
 - **The free tier is protected:** **3 free analyses a day** on the app's key. After that, each analysis uses a credit. Your own key or a local model has no limit.
-- **Credits (Paddle, with a Stripe test-mode demo):** a 25-credit pack for $9. **Paddle** sells it as merchant of record (tax, receipts, payouts): the server creates the transaction with the buyer's id, Paddle.js shows the checkout, and the webhook checks Paddle's HMAC signature (with a replay window), reads the transaction back, and credits only exactly one pack at the right price. Approved refunds and chargebacks take the credits back, in proportion for partial refunds. Without Paddle keys, the same pack runs on **Stripe Checkout in test mode**, where **live keys are refused** in code. Either way, credits sit in a ledger (`+25` bought, `−1` used, `+1` back if an analysis fails, `−25` refunded) with a unique payment id per entry, so a retried webhook can't add or take twice, and a per-user lock stops two runs spending the last credit. Pricing, terms and refund pages are at `/pricing`, `/terms` and `/refunds`.
+- **Credits (live on Paddle, with a Stripe test-mode fallback):** a 25-credit pack for $9. **Paddle** sells it as merchant of record (tax, receipts, payouts): the server creates the transaction with the buyer's id, Paddle.js shows the checkout, and the webhook checks Paddle's HMAC signature (with a replay window), reads the transaction back, and credits only exactly one pack at the right price. Approved refunds and chargebacks take the credits back, in proportion for partial refunds. Without Paddle keys, the same pack runs on **Stripe Checkout in test mode**, where **live keys are refused** in code. Either way, credits sit in a ledger (`+25` bought, `−1` used, `+1` back if an analysis fails, `−25` refunded) with a unique payment id per entry, so a retried webhook can't add or take twice, and a per-user lock stops two runs spending the last credit. Pricing, terms and refund pages are at `/pricing`, `/terms` and `/refunds`.
 
-![Credits page in test mode](docs/screenshots/credits.png)
+![Pricing page: free analyses every day, and a 25-credit pack for $9](docs/screenshots/pricing.png)
 
 ## Bring your own key
 
@@ -181,7 +181,7 @@ In Chrome, open `chrome://extensions`, turn on **Developer mode**, click **Load 
 
 ### Payments (optional)
 
-Credit packs ($9 for 25 analyses) sell through **Paddle**, which is the merchant of record: it handles tax, receipts and payouts. In the Paddle sandbox, create a product with a $9 one-off price, a client-side token, an API key, and a notification destination for `/api/paddle/webhook` with `transaction.completed`, `transaction.paid`, `adjustment.created` and `adjustment.updated`. Put the four values in `.env` (see `.env.example`) and pay with `4242 4242 4242 4242`, any future date and CVC `100`. Locally, Paddle can't reach `localhost`: the return page adds the credits, and a tunnel (e.g. `cloudflared`) lets you test the webhook. Refunds and chargebacks take a pack's credits back.
+Credit packs ($9 for 25 analyses) sell through **Paddle**, which is the merchant of record: it handles tax, receipts and payouts. The live site uses a live Paddle account; the API key's prefix picks sandbox or live, so the code is the same for both. To try it locally, in the Paddle sandbox, create a product with a $9 one-off price, a client-side token, an API key, and a notification destination for `/api/paddle/webhook` with `transaction.completed`, `transaction.paid`, `adjustment.created` and `adjustment.updated`. Put the four values in `.env` (see `.env.example`) and pay with `4242 4242 4242 4242`, any future date and CVC `100`. Locally, Paddle can't reach `localhost`: the return page adds the credits, and a tunnel (e.g. `cloudflared`) lets you test the webhook. Refunds and chargebacks take a pack's credits back.
 
 Without Paddle, the Stripe **test-mode** demo is used instead. Put a Stripe **test** key in `STRIPE_SECRET_KEY`, then forward webhooks and copy the `whsec_…` it prints into `STRIPE_WEBHOOK_SECRET`:
 
@@ -194,21 +194,20 @@ Pay with the test card `4242 4242 4242 4242`, any future date and any CVC.
 ## Tests
 
 ```bash
-bun run test        # 317 unit tests: extraction rules, agent tools, search, scoring, ranking, pricing, payments, CV and letter files, injection guards, keyword check, gap plans, outreach limits, imports
+bun run test        # 318 unit tests: extraction rules, agent tools, search, scoring, ranking, pricing, payments, CV and letter files, injection guards, keyword check, gap plans, outreach limits, imports
 bun run check:vector # pgvector SQL against a throwaway user (no AI calls)
 bun run e2e         # 13 Playwright tests against the running app, including the browser extension
 bun run lint        # Biome
 ```
 
-The end-to-end tests sign in as a **throwaway test user**, created before the run and deleted after it, using Better Auth's test utilities. They never touch a real account or GitHub login. They cover the home page, signed-out redirects and the GitHub sign-in hand-off, the dashboard, the bookmarklet import, the test-mode credits page, the browser extension (loaded for real into Chromium: reading a sample job page and opening it in Fitcheck filled in, showing a saved job's fit with the real sign-in cookie, and the signed-out message), and **Delete my account**, on a second throwaway user.
+The end-to-end tests sign in as a **throwaway test user**, created before the run and deleted after it, using Better Auth's test utilities. They never touch a real account or GitHub login. They cover the home page, signed-out redirects and the GitHub sign-in hand-off, the dashboard, the bookmarklet import, the credits page, the browser extension (loaded for real into Chromium: reading a sample job page and opening it in Fitcheck filled in, showing a saved job's fit with the real sign-in cookie, and the signed-out message), and **Delete my account**, on a second throwaway user.
 
 ## What's next
 
 - **Meaning search with Ollama**, with its own similarity floor and eval run (its scores sit on a different scale from Gemini's).
 - **An exact PDF from a Word CV.** Today the Word download is exact and the PDF matches the style; converting the edited Word file itself needs a document converter on the server.
-- **The extension in the Chrome Web Store and Firefox Add-ons.** It's built and validated (`web-ext lint`: no errors or warnings), with the listing, permission notes and screenshots in `extension/STORE.md`.
+- **The extension in the browser stores.** It's submitted to Firefox Add-ons and Microsoft Edge Add-ons and waiting for review; the Chrome Web Store is next. The listing, permission notes and screenshots are in `extension/STORE.md`.
 - **More eval cases**, especially non-English posts and very senior roles.
-- **Live payments** would need a business account; this project stays in test mode on purpose.
 
 ## About
 
